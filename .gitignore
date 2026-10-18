@@ -1,0 +1,14 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+*.log
+.env.*
+!.env.example
+# Backups locais e capturas de tela; preservados no computador.
+backups/
+# Chaves privadas nunca devem ser versionadas.
+*.pem
+*.key
+id_ed25519*
+id_rsa*
