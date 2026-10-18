@@ -4,6 +4,64 @@ Setup local Windows do código fornecido. Python 3.12 em `.venv`, FastAPI,
 Uvicorn, HTTPX e python-dotenv. O ambiente usa o Python do runtime local do
 Codex como base; se esse runtime for removido, recrie o ambiente com Python 3.10+.
 
+## Instalar Python 3.12 no Windows (outro computador)
+
+Use Python **3.12 de 64 bits** para seguir a mesma série usada neste projeto.
+O Codex não é necessário no outro computador. Instale o Python antes de executar
+o setup; é preciso acesso à internet para baixar as dependências.
+
+1. Acesse a [página oficial do Python 3.12.10](https://www.python.org/downloads/release/python-31210/).
+2. Na seção **Files**, baixe **Windows installer (64-bit)**, para Windows com processador Intel/AMD de 64 bits. Não escolha o pacote *embeddable*.
+3. Abra o instalador, marque **Add python.exe to PATH** e mantenha o launcher **py** habilitado. Clique em **Install Now** e aguarde a conclusão.
+4. Feche e abra novamente o PowerShell ou o terminal do VS Code para atualizar o PATH.
+5. Confira a versão instalada:
+
+```powershell
+py -3.12 --version
+```
+
+A saída deve começar com `Python 3.12.`. A versão 3.12.10 é a última da série
+com instalador tradicional para Windows; não é a atualização de segurança mais
+recente da série. Consulte a página oficial para acompanhar as atualizações.
+
+Depois de clonar ou extrair o projeto, abra o PowerShell na pasta que contém
+`setup.ps1` e execute:
+
+```powershell
+$python312 = py -3.12 -c "import sys; print(sys.executable)"
+if ($LASTEXITCODE -ne 0) { throw 'Instale o Python 3.12 antes de continuar.' }
+.\setup.ps1 -PythonExe $python312
+.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe -m pip check
+```
+
+O parâmetro `-PythonExe` seleciona explicitamente o Python instalado, mesmo se
+houver outras versões ou o runtime do Codex. O setup cria `.venv`, instala as
+versões de `requirements.lock.txt` e copia `.env.example` para `.env` se ele ainda
+não existir. Não copie a pasta `.venv` de outro computador: crie o ambiente localmente.
+
+Se `py` não for reconhecido, confira a instalação do launcher ou informe o caminho
+completo do Python instalado, por exemplo:
+
+```powershell
+.\setup.ps1 -PythonExe "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
+```
+
+Se o PowerShell bloquear o script, execute os mesmos passos diretamente, sem
+alterar a política de execução do computador:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Execute uma linha por vez e, se houver erro, corrija-o antes de continuar.
+Configure o `.env` conforme a seção **Configurar integração real** abaixo: token,
+hashtags e modo `live`. O arquivo inicial usa modo `demo`, sem consultas ao X.
+Por fim, siga a seção **Executar**. A instalação em uma máquina limpa ainda não
+foi validada; este guia descreve o procedimento previsto pelos scripts do projeto.
+
 ## Executar
 
 No PowerShell, nesta pasta:
