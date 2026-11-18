@@ -14,6 +14,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import sorteio
+
 load_dotenv(Path(__file__).with_name('.env'))
 logger = logging.getLogger('uvicorn.error')
 pendentes, aprovados = [], []
@@ -183,11 +185,17 @@ async def lifespan(app):
 app = FastAPI(title='X API - Moderacao para telao', lifespan=lifespan)
 static_dir = Path(__file__).with_name('static')
 app.mount('/static', StaticFiles(directory=static_dir), name='static')
+app.include_router(sorteio.router)
 
 
 @app.get('/', include_in_schema=False)
 async def painel():
     return FileResponse(static_dir / 'index.html')
+
+
+@app.get('/sorteio', include_in_schema=False)
+async def pagina_sorteio():
+    return FileResponse(static_dir / 'sorteio.html')
 
 
 @app.get('/telao', include_in_schema=False)
