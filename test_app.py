@@ -196,6 +196,29 @@ class AppTests(unittest.TestCase):
         self.assertEqual(service.since_id, '10')
         self.assertEqual(service.pendentes, [])
 
+    def test_password_protects_pages_but_not_health_or_callback(self):
+        with patch.dict(os.environ, {'APP_MODE': 'demo', 'APP_USUARIO': 'lakraya', 'APP_SENHA': 's3nha'}),                 TestClient(service.app) as client:
+            negado = client.get('/sorteio')
+            self.assertEqual(negado.status_code, 401)
+            self.assertIn('Basic', negado.headers['www-authenticate'])
+            self.assertEqual(client.get('/pendentes', auth=('lakraya', 'errada')).status_code, 401)
+            self.assertEqual(client.get('/static/sorteio.js').status_code, 401)
+            self.assertEqual(client.get('/sorteio', auth=('lakraya', 's3nha')).status_code, 200)
+            self.assertEqual(client.get('/health').status_code, 200)
+            self.assertNotEqual(client.get('/sorteio/callback', follow_redirects=False).status_code, 401)
+
+    def test_moderation_polling_can_be_turned_off(self):
+        chamado = []
+
+        async def polling():
+            chamado.append(True)
+
+        env = {'APP_MODE': 'live', 'X_BEARER_TOKEN': 'fake', 'WEBHOOK_TELAO': '', 'MODERACAO_ATIVA': 'false'}
+        with patch.dict(os.environ, env), patch.object(service, 'polling', polling),                 TestClient(service.app) as client:
+            self.assertFalse(client.get('/health').json()['moderacao_ativa'])
+            self.assertIn('desligada', client.post('/coletar').json()['message'])
+        self.assertEqual(chamado, [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -126,6 +126,9 @@ $('collect').onclick = () => act(() => post('/sorteio/participantes'), 'Buscando
 $('start').onclick = () => { if (confirm('Encerrar a participação agora? Valem só os comentários feitos até este momento. Se já houver uma rodada, ela sai da tela (o arquivo JSON anterior fica salvo).')) act(() => post('/sorteio/iniciar'), 'Coleta final dos comentários e embaralhamento…'); };
 $('next').onclick = () => act(() => post('/sorteio/proximo'), 'Sorteando e conferindo regras no X…');
 
+// Mantem a hospedagem acordada enquanto a pagina estiver aberta (planos que dormem sem acesso).
+setInterval(() => { if (!busy) refresh(); }, 60000);
+
 (async () => {
   const q = new URLSearchParams(location.search);
   if (q.get('login')) { $('notice').textContent = q.get('login') === 'ok' ? 'Login concluído: as curtidas serão conferidas automaticamente.' : (q.get('motivo') || 'Falha no login.'); history.replaceState(null, '', '/sorteio'); }

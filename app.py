@@ -1,6 +1,9 @@
 import asyncio
+import base64
+import binascii
 import logging
 import os
+import secrets
 import socket
 import ssl
 import time
@@ -9,8 +12,8 @@ from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -166,13 +169,15 @@ async def lifespan(app):
     app.state.wake = asyncio.Event()
     app.state.interval = float(os.getenv('POLL_INTERVAL_SECONDS', '30'))
     app.state.next_poll = None
+    app.state.moderacao = os.getenv('MODERACAO_ATIVA', 'true').strip().lower() not in {'false', '0', 'nao', 'não'}
     task = None
     if modo == 'live':
         if not os.getenv('X_BEARER_TOKEN'):
             raise RuntimeError('Preencha X_BEARER_TOKEN no .env')
         if os.getenv('WEBHOOK_TELAO') and httpx.URL(os.environ['WEBHOOK_TELAO']).scheme not in {'http', 'https'}:
             raise RuntimeError('WEBHOOK_TELAO deve ser uma URL HTTP(S)')
-        task = asyncio.create_task(polling())
+        if app.state.moderacao:
+            task = asyncio.create_task(polling())
     try:
         yield
     finally:
@@ -186,6 +191,27 @@ app = FastAPI(title='X API - Moderacao para telao', lifespan=lifespan)
 static_dir = Path(__file__).with_name('static')
 app.mount('/static', StaticFiles(directory=static_dir), name='static')
 app.include_router(sorteio.router)
+ROTAS_PUBLICAS = {'/health', '/sorteio/callback'}
+
+
+@app.middleware('http')
+async def exigir_senha(request: Request, call_next):
+    """Basic Auth em tudo quando APP_SENHA existe; o callback do X volta sem credenciais garantidas."""
+    senha = os.getenv('APP_SENHA')
+    if not senha or request.url.path in ROTAS_PUBLICAS:
+        return await call_next(request)
+    usuario = os.getenv('APP_USUARIO', 'admin')
+    esquema, _, valor = request.headers.get('authorization', '').partition(' ')
+    try:
+        informado_usuario, _, informada_senha = base64.b64decode(valor).decode('utf-8').partition(':')
+    except (binascii.Error, UnicodeDecodeError):
+        informado_usuario = informada_senha = ''
+    if (esquema.lower() == 'basic'
+            and secrets.compare_digest(informado_usuario.encode(), usuario.encode())
+            and secrets.compare_digest(informada_senha.encode(), senha.encode())):
+        return await call_next(request)
+    return Response('Acesso restrito.', status_code=401,
+                    headers={'WWW-Authenticate': 'Basic realm="Lakraya", charset="UTF-8"'})
 
 
 @app.get('/', include_in_schema=False)
@@ -217,6 +243,8 @@ async def intervalo(config: IntervalConfig):
 async def solicitar_coleta():
     if app.state.mode == 'demo':
         return {'ok': True, 'message': 'Modo demo: coleta desativada. Use APP_MODE=live para consultar o X.'}
+    if not app.state.moderacao:
+        return {'ok': True, 'message': 'Coleta da moderação desligada (MODERACAO_ATIVA=false).'}
     if app.state.collection_lock.locked():
         return {'ok': True, 'message': 'Uma coleta já está em andamento.'}
     if ultimo_erro and app.state.next_poll and time.time() < app.state.next_poll:
@@ -233,7 +261,7 @@ async def health():
             'interval': app.state.interval, 'ultima_coleta': ultima_coleta,
             'ultimo_total': ultimo_total, 'next_poll': app.state.next_poll,
             'ultima_verificacao': ultima_verificacao, 'total_removidos': total_removidos,
-            'coletando': app.state.collection_lock.locked(),
+            'coletando': app.state.collection_lock.locked(), 'moderacao_ativa': app.state.moderacao,
             'webhook_configurado': bool(os.getenv('WEBHOOK_TELAO')),
             'pendentes': len(pendentes), 'aprovados': len(aprovados)}
 

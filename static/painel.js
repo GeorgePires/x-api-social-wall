@@ -42,7 +42,7 @@ async function refresh() {
     $('pending-count').textContent = state.pendentes; $('approved-count').textContent = state.aprovados;
     $('result-count').textContent = state.ultima_coleta ? state.ultimo_total : '—';
     $('last').textContent = state.ultima_coleta ? 'Último sucesso: ' + new Date(state.ultima_coleta * 1000).toLocaleTimeString('pt-BR') : 'Nenhuma consulta ao X concluída';
-    $('status').textContent = state.ultimo_erro || (state.mode === 'demo' ? 'Modo demo • coleta do X desativada' : state.coletando ? 'Consultando o X…' : state.ultima_coleta ? 'Coleta conectada • aguardando próximo ciclo' : 'Aguardando primeira consulta ao X');
+    $('status').textContent = state.ultimo_erro || (state.mode === 'demo' ? 'Modo demo • coleta do X desativada' : state.moderacao_ativa === false ? 'Coleta da moderação desligada neste servidor (MODERACAO_ATIVA=false)' : state.coletando ? 'Consultando o X…' : state.ultima_coleta ? 'Coleta conectada • aguardando próximo ciclo' : 'Aguardando primeira consulta ao X');
     $('status').style.color = state.ultimo_erro ? '#ffba9e' : '';
     $('collect').disabled = state.coletando;
     if (selected === view) render(posts);

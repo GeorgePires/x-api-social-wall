@@ -198,6 +198,27 @@ candidato, dos mais recentes, até 100 × páginas configuradas. Pela tabela cit
 A disponibilidade de `liking_users`, `retweeted_by` e `following` depende do plano do X;
 esses endpoints não foram testados contra a API real, somente com respostas simuladas.
 
+## Publicar no Render
+
+O arquivo `render.yaml` cria um serviço web Python com um único processo (o estado fica em
+memória). No plano grátis o Render desliga o app após cerca de 15 minutos sem acesso, e isso
+apaga configuração, participantes e login do sorteio. A página `/sorteio` faz uma consulta
+leve por minuto enquanto estiver aberta, o que mantém o app ligado durante o uso. Os arquivos
+de `sorteios/` também se perdem a cada reinício ou novo deploy; baixe o JSON se precisar guardar.
+
+1. No [Render](https://dashboard.render.com), **New → Blueprint**, conecte o GitHub e escolha
+   este repositório e o branch a publicar.
+2. Preencha as variáveis pedidas: `APP_SENHA` (senha de acesso ao site), `X_BEARER_TOKEN`,
+   `X_CLIENT_ID` e `X_CLIENT_SECRET`. O usuário de acesso é `APP_USUARIO` (padrão `lakraya`).
+3. Depois do primeiro deploy, confira o endereço do serviço. Se não for
+   `https://lakraya-sorteio.onrender.com`, ajuste `X_REDIRECT_URI` no Render.
+4. No portal do X, em **User authentication settings**, adicione (Add another) o Callback URI
+   `<endereço do Render>/sorteio/callback`, mantendo o de `127.0.0.1`.
+
+`MODERACAO_ATIVA=false` vem ligado no blueprint para o servidor não consultar a hashtag da
+moderação a cada 30 segundos. `/health` e `/sorteio/callback` ficam sem senha (verificação
+do Render e retorno do login do X); todo o resto pede usuário e senha.
+
 ## Ajustes em relação ao trecho original
 
 - Inicialização e encerramento pelo `lifespan` do FastAPI.
