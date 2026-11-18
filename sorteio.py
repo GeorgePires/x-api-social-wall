@@ -127,9 +127,10 @@ class ListaUsuarios:
         if self.esgotada and len(self.ids) >= self.total_esperado:
             return False, f'Não encontrado entre {len(self.ids)} usuários (lista completa).'
         if self.esgotada:
-            return None, (f'X retornou {len(self.ids)} de {self.total_esperado} usuários; '
-                          'a lista pode estar incompleta. Confira manualmente.')
-        return None, f'Limite de {self.max_paginas} páginas atingido sem encontrar. Confira manualmente.'
+            return False, (f'Não aparece na lista devolvida pelo X ({len(self.ids)} de {self.total_esperado} '
+                           'usuários); não foi possível confirmar.')
+        return False, (f'Não encontrado nas {self.max_paginas} páginas consultadas; '
+                       'não foi possível confirmar.')
 
     def resumo(self):
         return {'carregados': len(self.ids), 'total_x': self.total_esperado,
@@ -341,8 +342,8 @@ async def segue_perfil(client, user_id):
         token = dados.get('meta', {}).get('next_token')
         if not token:
             return False, f'Não segue @{cfg["perfil"]} (conferidos {vistos} perfis seguidos).'
-    return None, (f'Não encontrado nos {vistos} perfis seguidos mais recentes. '
-                  'Confira manualmente no perfil do participante.')
+    return False, (f'Não encontrado nos {vistos} perfis seguidos mais recentes; '
+                   'não foi possível confirmar.')
 
 
 async def verificar(client, participante):
@@ -385,20 +386,20 @@ async def proximo_ganhador(client, max_candidatos=60):
             return {'mensagem': resumo() + f'{verificados} candidatos verificados. Clique novamente para continuar.'}
         participante = sorteio.participantes[sorteio.ordem[sorteio.posicao]]
         regras = await verificar(client, participante)  # LimiteX propaga sem avancar a posicao
+        falha = next((r for r in regras if r['ok'] is None), None)
+        if falha:
+            # Falha de acesso ao X nao e descumprimento: interrompe sem consumir o candidato.
+            raise HTTPException(502, resumo() + f'Sorteio pausado: não foi possível consultar "{falha["nome"]}" '
+                                f'no X. {falha["detalhe"]} Corrija e clique em Sortear ganhador de novo.')
         sorteio.posicao += 1
         verificados += 1
         registro = {**participante, 'posicao_sorteada': sorteio.posicao, 'regras': regras,
                     'chances': sorteio.pesos.get(participante['user']['id']),
                     'verificado_em': time.time()}
         if any(r['ok'] is False for r in regras):
-            sorteio.desclassificados.append({**registro, 'motivo': 'Regra não cumprida'})
+            sorteio.desclassificados.append({**registro, 'motivo': 'Regra não cumprida ou não confirmada'})
             sorteio.salvar()
             continue
-        if any(r['ok'] is None for r in regras):
-            sorteio.candidato = registro
-            sorteio.salvar()
-            return {'mensagem': resumo() + 'Verificação inconclusiva: confira manualmente e decida; '
-                                           'depois clique em Sortear ganhador para completar.'}
         ganhador = {**registro, 'confirmacao': 'automatica'}
         sorteio.ganhadores.append(ganhador)
         novos.append(ganhador)

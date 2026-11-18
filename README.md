@@ -160,12 +160,12 @@ com `SORTEIO_POST`, `SORTEIO_PERFIL` e `SORTEIO_POST_FIXADO` do `.env`.
    do sorteio, repostou o post fixado e segue o perfil. Quem descumpre uma regra é
    desclassificado e o próximo é conferido automaticamente.
 
-Se o X não permitir concluir uma verificação (lista de curtidas/reposts incompleta, endpoint
-negado pelo plano, candidato que segue muitos perfis), o sorteio para e mostra o candidato
-com ⚠️: confira no X e clique em confirmar ou desclassificar. Se o X negar uma lista
-(HTTP 401/403), ela não é consultada de novo até a próxima configuração. As curtidas costumam
-cair nesse caso: o X só mostra quem curtiu ao autor do post, então confira logado no perfil oficial. Um limite de requisições (429)
-interrompe sem descartar o candidato; tente novamente depois.
+Só ganha quem tem as quatro regras confirmadas. Se a regra não puder ser confirmada (a pessoa
+não aparece na lista de curtidas ou reposts devolvida pelo X, que às vezes vem menor que o
+contador, ou não está entre os perfis seguidos mais recentes consultados), o candidato é
+desclassificado e o sorteio segue para o próximo. Falhas de acesso ao X (login ausente ou
+expirado, HTTP 401/403, limite 429, rede) não desclassificam ninguém: o sorteio pausa sem
+consumir o candidato e continua do mesmo ponto no próximo clique.
 
 ### Conferir curtidas automaticamente (login do perfil oficial)
 

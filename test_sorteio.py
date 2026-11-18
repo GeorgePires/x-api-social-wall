@@ -210,15 +210,17 @@ class SorteioTests(unittest.TestCase):
             self.entrar(client)
             client.post('/sorteio/iniciar')
             for _ in range(3):
-                client.post('/sorteio/proximo')
-                client.post('/sorteio/decidir', json={'aprovar': False})
+                r = client.post('/sorteio/proximo')
+                self.assertEqual(r.status_code, 502)
+                self.assertIn('403', r.json()['detail'])
             return client.get('/sorteio/estado').json()
 
         estado = self.run_client(fake, steps)
         self.assertEqual(fake.calls.count('/2/tweets/100/liking_users'), 1)
-        self.assertEqual(len(estado['desclassificados']), 3)
         self.assertTrue(estado['curtidas']['bloqueada'])
-        self.assertIn('403', estado['desclassificados'][-1]['regras'][1]['detalhe'])
+        # Falha de acesso nao desclassifica ninguem nem consome candidatos.
+        self.assertEqual(estado['desclassificados'], [])
+        self.assertEqual(estado['posicao'], 0)
 
     def test_login_uses_pkce_and_likes_need_login(self):
         fake = FakeX(likers=['10', '11', '14'], reposters=['10', '11', '14'],
@@ -234,11 +236,14 @@ class SorteioTests(unittest.TestCase):
             ruim = client.get('/sorteio/callback', params={'state': 'falso', 'code': 'x'}, follow_redirects=False)
             self.assertIn('login=erro', ruim.headers['location'])
             client.post('/sorteio/iniciar')
-            return client.post('/sorteio/proximo').json()
+            r = client.post('/sorteio/proximo')
+            self.assertEqual(r.status_code, 502)
+            self.assertIn('Entrar com X', r.json()['detail'])
+            return client.get('/sorteio/estado').json()
 
         estado = self.run_client(fake, steps)
         self.assertNotIn('/2/tweets/100/liking_users', fake.calls)
-        self.assertIn('Entrar com X', estado['candidato']['regras'][1]['detalhe'])
+        self.assertEqual(estado['posicao'], 0)
         self.assertIsNone(estado['login']['username'])
 
     def test_login_with_other_account_is_flagged(self):
@@ -268,25 +273,23 @@ class SorteioTests(unittest.TestCase):
         self.assertIsNotNone(estado['encerramento'])
         self.assertEqual(estado['periodo']['inicio'], '2026-11-17T22:35:00.000Z')
 
-    def test_incomplete_list_requires_manual_decision(self):
-        # X informa 5 curtidas mas so devolve 2: ausencia nao prova descumprimento
-        fake = FakeX(likers=['98', '99'], reposters=['10', '11', '14'],
+    def test_unconfirmed_like_disqualifies_and_draw_continues(self):
+        # X informa 5 curtidas mas so devolve 3 (10 e 14 fora): sem confirmacao, nao ganha
+        fake = FakeX(likers=['11', '98', '99'], reposters=['10', '11', '14'],
                      following={u: ['1'] for u in ('10', '11', '14')}, like_count=5)
 
         def steps(client):
             self.configurar(client)
             self.entrar(client)
-            client.post('/sorteio/participantes')
             client.post('/sorteio/iniciar')
-            estado = client.post('/sorteio/proximo').json()
-            self.assertIsNotNone(estado['candidato'])
-            self.assertEqual(client.post('/sorteio/proximo').status_code, 409)
-            return client.post('/sorteio/decidir', json={'aprovar': True}).json()
+            return client.post('/sorteio/proximo').json()
 
         estado = self.run_client(fake, steps)
         self.assertIsNone(estado['candidato'])
-        self.assertEqual(estado['ganhadores'][0]['confirmacao'], 'manual')
-        self.assertEqual(estado['desclassificados'], [])
+        self.assertEqual([g['user']['id'] for g in estado['ganhadores']], ['11'])
+        self.assertTrue(all(r['ok'] for r in estado['ganhadores'][0]['regras']))
+        for d in estado['desclassificados']:
+            self.assertIn('não foi possível confirmar', d['regras'][1]['detalhe'])
 
     def test_rate_limit_does_not_consume_candidate(self):
         fake = FakeX(likers=['10', '11', '14'], reposters=['10', '11', '14'], following={})
@@ -315,12 +318,15 @@ class SorteioTests(unittest.TestCase):
             self.entrar(client)
             client.post('/sorteio/participantes')
             client.post('/sorteio/iniciar')
-            return client.post('/sorteio/proximo').json()
+            r = client.post('/sorteio/proximo')
+            self.assertEqual(r.status_code, 502)
+            self.assertIn('403', r.json()['detail'])
+            return client.get('/sorteio/estado').json()
 
         estado = self.run_client(fake, steps)
-        regra = estado['candidato']['regras'][-1]
-        self.assertIsNone(regra['ok'])
-        self.assertIn('403', regra['detalhe'])
+        self.assertEqual(estado['posicao'], 0)
+        self.assertEqual(estado['ganhadores'], [])
+        self.assertEqual(estado['desclassificados'], [])
 
     def test_demo_mode_blocks_x_calls(self):
         with patch.dict(os.environ, {'APP_MODE': 'demo'}), TestClient(service.app) as client:
