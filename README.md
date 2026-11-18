@@ -156,7 +156,7 @@ com `SORTEIO_POST`, `SORTEIO_PERFIL` e `SORTEIO_POST_FIXADO` do `.env`.
    o clique; comentários posteriores ficam de fora. Depois sorteia a ordem dos elegíveis com
    peso pelo número de chances (Efraimidis-Spirakis), usando uma semente aleatória registrada.
    O período fica salvo no JSON da rodada.
-4. **Sortear ganhador:** confere, na ordem sorteada, se o candidato curtiu o post
+4. **Sortear ganhador:** sorteia de uma vez todos os ganhadores configurados. Confere, na ordem sorteada, se o candidato curtiu o post
    do sorteio, repostou o post fixado e segue o perfil. Quem descumpre uma regra é
    desclassificado e o próximo é conferido automaticamente.
 

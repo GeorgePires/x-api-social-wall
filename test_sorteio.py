@@ -181,6 +181,20 @@ class SorteioTests(unittest.TestCase):
         salvo = list(Path(self.tmp.name).glob('sorteio-*.json'))
         self.assertEqual(len(salvo), 1)
 
+    def test_one_click_draws_all_configured_winners(self):
+        fake = FakeX(likers=['10', '11', '14'], reposters=['10', '11', '14'],
+                     following={u: ['1'] for u in ('10', '11', '14')})
+
+        def steps(client):
+            self.configurar(client, ganhadores=3)
+            self.entrar(client)
+            client.post('/sorteio/iniciar')
+            return client.post('/sorteio/proximo').json()
+
+        estado = self.run_client(fake, steps)
+        self.assertEqual(sorted(g['user']['id'] for g in estado['ganhadores']), ['10', '11', '14'])
+        self.assertIn('3 de 3 ganhadores', estado['mensagem'])
+
     def test_more_valid_comments_more_chances(self):
         primeiros = [mod.ordem_ponderada([('a', 1), ('b', 3)], str(i))[0] for i in range(4000)]
         self.assertAlmostEqual(primeiros.count('b') / len(primeiros), 0.75, delta=0.03)

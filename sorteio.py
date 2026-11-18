@@ -367,13 +367,22 @@ async def verificar(client, participante):
     return regras
 
 
-async def proximo_ganhador(client, max_candidatos=25):
+async def proximo_ganhador(client, max_candidatos=60):
+    """Confere candidatos em ordem ate completar todos os ganhadores configurados."""
     if sorteio.candidato:
         raise HTTPException(409, 'Decida sobre o candidato atual antes de continuar.')
     verificados = 0
+    novos = []
+
+    def resumo():
+        if not novos:
+            return ''
+        nomes = ', '.join('@' + (g['user'].get('username') or g['user']['id']) for g in novos)
+        return f'Sorteados agora: {nomes}. '
+
     while len(sorteio.ganhadores) < sorteio.config['ganhadores'] and sorteio.posicao < len(sorteio.ordem):
         if verificados >= max_candidatos:
-            return {'mensagem': f'{verificados} candidatos verificados sem ganhador. Clique novamente para continuar.'}
+            return {'mensagem': resumo() + f'{verificados} candidatos verificados. Clique novamente para continuar.'}
         participante = sorteio.participantes[sorteio.ordem[sorteio.posicao]]
         regras = await verificar(client, participante)  # LimiteX propaga sem avancar a posicao
         sorteio.posicao += 1
@@ -388,13 +397,15 @@ async def proximo_ganhador(client, max_candidatos=25):
         if any(r['ok'] is None for r in regras):
             sorteio.candidato = registro
             sorteio.salvar()
-            return {'mensagem': 'Verificação inconclusiva: confira manualmente e decida.'}
-        sorteio.ganhadores.append({**registro, 'confirmacao': 'automatica'})
+            return {'mensagem': resumo() + 'Verificação inconclusiva: confira manualmente e decida; '
+                                           'depois clique em Sortear ganhador para completar.'}
+        ganhador = {**registro, 'confirmacao': 'automatica'}
+        sorteio.ganhadores.append(ganhador)
+        novos.append(ganhador)
         sorteio.salvar()
-        return {'mensagem': f'Ganhador {len(sorteio.ganhadores)}: @{participante["user"].get("username")}'}
     if len(sorteio.ganhadores) >= sorteio.config['ganhadores']:
-        return {'mensagem': 'Todos os ganhadores já foram sorteados.'}
-    return {'mensagem': 'Não há mais participantes elegíveis na ordem sorteada.'}
+        return {'mensagem': resumo() + f'{len(sorteio.ganhadores)} de {sorteio.config["ganhadores"]} ganhadores sorteados.'}
+    return {'mensagem': resumo() + 'Não há mais participantes elegíveis na ordem sorteada.'}
 
 
 class ConfigSorteio(BaseModel):
