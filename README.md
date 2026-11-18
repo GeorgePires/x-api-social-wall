@@ -136,6 +136,68 @@ Para integração futura com software de projeção, `/aprovados` entrega JSON c
 enriquecidos e `/telao` oferece uma página visual. Integrações nativas com TouchDesigner
 ou Resolume (incluindo captura/Spout/NDI) não foram implementadas nem verificadas.
 
+## Sorteio com verificação das regras
+
+Abra http://127.0.0.1:8000/sorteio (exige `APP_MODE=live`). Os campos vêm preenchidos
+com `SORTEIO_POST`, `SORTEIO_PERFIL` e `SORTEIO_POST_FIXADO` do `.env`.
+
+1. **Configurar:** valida no X o post do sorteio, o perfil oficial e o post fixado.
+   Avisa se o post fixado atual do perfil for outro e informa até quando a busca
+   recente (7 dias) alcança os comentários.
+2. **Coletar comentários:** busca `conversation_id:<post> is:reply` e considera somente
+   respostas diretas ao post. É elegível quem marcou alguém que não seja o perfil oficial
+   nem a si mesmo. Cada pessoa diferente marcada vale uma chance, somando todos os comentários
+   (maiúsculas e minúsculas não diferenciam o @). Marcar a mesma pessoa de novo não soma, e
+   um comentário que marca três pessoas diferentes vale três chances. Cada participante só
+   pode ganhar uma vez.
+   A coleta manual é só uma prévia e é incremental.
+3. **Encerrar participação:** no clique, faz a coleta final e fecha a
+   participação naquele horário. Valem os comentários publicados desde o post do sorteio até
+   o clique; comentários posteriores ficam de fora. Depois sorteia a ordem dos elegíveis com
+   peso pelo número de chances (Efraimidis-Spirakis), usando uma semente aleatória registrada.
+   O período fica salvo no JSON da rodada.
+4. **Sortear ganhador:** confere, na ordem sorteada, se o candidato curtiu o post
+   do sorteio, repostou o post fixado e segue o perfil. Quem descumpre uma regra é
+   desclassificado e o próximo é conferido automaticamente.
+
+Se o X não permitir concluir uma verificação (lista de curtidas/reposts incompleta, endpoint
+negado pelo plano, candidato que segue muitos perfis), o sorteio para e mostra o candidato
+com ⚠️: confira no X e clique em confirmar ou desclassificar. Se o X negar uma lista
+(HTTP 401/403), ela não é consultada de novo até a próxima configuração. As curtidas costumam
+cair nesse caso: o X só mostra quem curtiu ao autor do post, então confira logado no perfil oficial. Um limite de requisições (429)
+interrompe sem descartar o candidato; tente novamente depois.
+
+### Conferir curtidas automaticamente (login do perfil oficial)
+
+O X só mostra quem curtiu um post ao próprio autor, e a lista não aceita o Bearer Token.
+Para conferir a curtida, alguém com acesso ao perfil oficial precisa autorizar o app:
+
+1. No [portal de desenvolvedor do X](https://developer.x.com/en/portal/dashboard), abra o app
+   do projeto → **User authentication settings** → **Set up**. Escolha OAuth 2.0, tipo
+   **Web App** e permissão **Read**. Em **Callback URI**, cadastre exatamente
+   `http://127.0.0.1:8000/sorteio/callback`; em Website, qualquer URL sua.
+2. Copie o **Client ID** e o **Client Secret** para `X_CLIENT_ID` e `X_CLIENT_SECRET` no `.env`
+   (nunca em conversas) e reinicie a aplicação.
+3. Abra a página por `http://127.0.0.1:8000/sorteio` (não por `localhost`), clique em
+   **Entrar com X** e faça login **como o perfil oficial** na página do X. A senha não passa
+   pelo app.
+
+O acesso fica só na memória e vale cerca de 2 horas; reiniciar a aplicação exige novo login.
+Se o login for de outra conta, a página avisa: só o autor do post vê as curtidas. Sem login,
+a curtida aparece com ⚠️ para conferência manual.
+
+Cada rodada é salva em `sorteios/sorteio-AAAAMMDD-HHMMSS.json` (participantes, semente,
+ordem, verificações e decisões). O campo `como_reproduzir` do JSON
+explica como recalcular a ordem a partir da semente e dos pesos. A pasta não é versionada.
+
+**Consumo:** as regras são conferidas só para os candidatos sorteados. As listas de curtidas
+e reposts são lidas sob demanda, 100 usuários por página, e reaproveitadas na rodada (até
+`SORTEIO_MAX_PAGINAS_LISTAS` páginas cada). "Segue o perfil" lê os perfis seguidos pelo
+candidato, dos mais recentes, até 100 × páginas configuradas. Pela tabela citada em
+`CONSUMO.md` (US$ 0,010 por usuário lido), cada página de 100 usuários custa cerca de US$ 1.
+A disponibilidade de `liking_users`, `retweeted_by` e `following` depende do plano do X;
+esses endpoints não foram testados contra a API real, somente com respostas simuladas.
+
 ## Ajustes em relação ao trecho original
 
 - Inicialização e encerramento pelo `lifespan` do FastAPI.
