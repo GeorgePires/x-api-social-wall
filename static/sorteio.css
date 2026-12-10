@@ -1,10 +1,4 @@
-/* Identidade Lakraya: preto #000, branco #f3f4f6, vermelho #ee0c13. So a pagina do sorteio. */
-:root{--bg:#000;--panel:#0b0b0b;--surface:#151515;--edge:#2a2a2a;--text:#f3f4f6;--muted:#a3a4a6;--accent:#ee0c13}
-button,select,.button{background:var(--surface);color:var(--text)}
-button:hover,.button:hover{border-color:var(--accent)}
-.primary{background:var(--accent);border-color:var(--accent);color:var(--text)}
-.primary:hover{border-color:var(--text)}
-.avatar{background:#1f1f1f}
+/* Estilos da pagina do sorteio. Cores e logo ficam em lakraya.css. */
 .panel{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:24px;margin-bottom:24px}
 .panel h2{margin-top:0}.panel h3{font-weight:500;margin:28px 0 14px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:18px}
@@ -31,4 +25,3 @@ input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .summary{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;margin:-4px 0 14px}
 .summary .warn{margin:0}
 #settings-toggle[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
-.brand-logo{height:64px;width:auto;display:block}

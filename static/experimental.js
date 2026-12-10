@@ -1,6 +1,7 @@
 // Opt-in visual experiment. No requests, queue changes, or changes to the original rotation.
 (() => {
-  if (new URLSearchParams(location.search).get("visual") !== "teste") return;
+  // ?visual=personalizado (o antigo ?visual=teste continua funcionando).
+  if (!["personalizado", "teste"].includes(new URLSearchParams(location.search).get("visual"))) return;
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = "/static/experimental.css";
@@ -59,7 +60,7 @@
   }
   function place(randomize = true) {
     const margin = 16;
-    const top = Math.min(100, innerHeight * 0.14);
+    const top = Math.min(128, innerHeight * 0.18);
     const bottom = Math.min(80, innerHeight * 0.12);
     const maxX = Math.max(margin, innerWidth - stage.offsetWidth - margin);
     const maxY = Math.max(top, innerHeight - stage.offsetHeight - bottom);
@@ -92,8 +93,8 @@
       brand.style.width = bounds.width + "px";
       brand.style.height = bounds.height + "px";
       const logo = document.createElement("img");
-      logo.src = "/static/logo-coisas-quentes.png";
-      logo.alt = "Coisas Quentes";
+      logo.src = "/static/logo-lakraya-1ano.webp";
+      logo.alt = "Lakraya 1 ano";
       logo.style.cssText =
         "display:block;width:100%;height:100%;object-fit:contain;";
       brand.replaceChildren(logo);
