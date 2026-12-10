@@ -1,16 +1,57 @@
-/* Identidade Lakraya: preto #000, branco #f3f4f6, vermelho #ee0c13. Usada no painel e no sorteio. */
-:root{--bg:#000;--panel:#0b0b0b;--surface:#151515;--edge:#2a2a2a;--text:#f3f4f6;--muted:#a3a4a6;--accent:#ee0c13}
-button,select,.button{background:var(--surface);color:var(--text)}
-button:hover,.button:hover{border-color:var(--accent)}
-.primary{background:var(--accent);border-color:var(--accent);color:var(--text)}
-.primary:hover{border-color:var(--text)}
-.avatar{background:#1f1f1f}
-.brand-logo{height:64px;width:auto;display:block}
-/* Painel de moderação */
-#status{color:var(--text)}
-.list-heading .active{background:var(--surface);color:var(--accent)}
-.post-media figure{background:var(--surface)}
-.intro.compact{padding:24px 0 16px;justify-content:flex-end}
-/* Telão */
-.projection{background:var(--bg)}
-.telao-logo{height:110px;width:auto;display:block}
+:root {
+  --bg: #000;
+  --panel: #0b0b0b;
+  --surface: #151515;
+  --edge: #2a2a2a;
+  --text: #f3f4f6;
+  --muted: #a3a4a6;
+  --accent: #ee0c13;
+}
+button,
+select,
+.button {
+  background: var(--surface);
+  color: var(--text);
+}
+button:hover,
+.button:hover {
+  border-color: var(--accent);
+}
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.primary:hover {
+  border-color: var(--text);
+}
+.avatar {
+  background: #1f1f1f;
+}
+.brand-logo {
+  height: 64px;
+  width: auto;
+  display: block;
+}
+#status {
+  color: var(--text);
+}
+.list-heading .active {
+  background: var(--surface);
+  color: var(--accent);
+}
+.post-media figure {
+  background: var(--surface);
+}
+.intro.compact {
+  padding: 24px 0 16px;
+  justify-content: flex-end;
+}
+.projection {
+  background: var(--bg);
+}
+.telao-logo {
+  height: 110px;
+  width: auto;
+  display: block;
+}

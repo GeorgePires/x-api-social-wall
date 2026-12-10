@@ -1,4 +1,5 @@
 """Executa uma unica busca GET no X, sem webhook e sem alterar as filas."""
+
 import json
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def main():
         print('O X retornou uma resposta que nao e JSON.')
         return 1
     if response.status_code == 200 and not data.get('errors'):
-        print(f"Consulta realizada. Posts encontrados: {len(data.get('data', []))}.")
+        print(f'Consulta realizada. Posts encontrados: {len(data.get("data", []))}.')
         print('Zero posts tambem e um resultado valido: o GET funcionou.')
         return 0
     details = {key: data[key] for key in ('title', 'detail', 'errors', 'type') if key in data}

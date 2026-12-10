@@ -52,10 +52,12 @@ async def verificar_disponibilidade(client):
     global ultima_verificacao, total_removidos
     ids = list(dict.fromkeys(p['id'] for p in pendentes + aprovados))
     for start in range(0, len(ids), 100):
-        batch = set(ids[start:start + 100])
+        batch = set(ids[start : start + 100])
         response = await client.get(
-            'https://api.x.com/2/tweets', params={'ids': ','.join(sorted(batch))},
-            headers={'Authorization': f"Bearer {os.environ['X_BEARER_TOKEN']}"})
+            'https://api.x.com/2/tweets',
+            params={'ids': ','.join(sorted(batch))},
+            headers={'Authorization': f'Bearer {os.environ["X_BEARER_TOKEN"]}'},
+        )
         response.raise_for_status()
         dados = response.json()
         presentes = {post['id'] for post in dados.get('data', [])}
@@ -64,9 +66,12 @@ async def verificar_disponibilidade(client):
         for error in dados.get('errors', []):
             post_id = str(error.get('resource_id', error.get('value', '')))
             kind = error.get('type', '').rstrip('/').rsplit('/', 1)[-1]
-            if (post_id in batch and error.get('resource_type') in ('tweet', 'post')
-                    and kind in ('resource-not-found', 'not-authorized-for-resource')
-                    and post_id not in presentes):
+            if (
+                post_id in batch
+                and error.get('resource_type') in ('tweet', 'post')
+                and kind in ('resource-not-found', 'not-authorized-for-resource')
+                and post_id not in presentes
+            ):
                 removidos.add(post_id)
             else:
                 desconhecidos = True
@@ -83,19 +88,24 @@ async def verificar_disponibilidade(client):
 async def coletar(client):
     """Avanca o cursor somente depois de ler todas as paginas."""
     global since_id, ultima_coleta, ultimo_total
-    params = {'query': os.getenv('X_QUERY', '#suafesta -is:retweet -is:reply'),
-              'max_results': 100, 'sort_order': 'recency',
-              'tweet.fields': 'author_id,created_at,entities,public_metrics,attachments',
-              'expansions': 'author_id,attachments.media_keys',
-              'user.fields': 'name,username,profile_image_url',
-              'media.fields': 'type,url,preview_image_url,alt_text,width,height'}
+    params = {
+        'query': os.getenv('X_QUERY', '#suafesta -is:retweet -is:reply'),
+        'max_results': 100,
+        'sort_order': 'recency',
+        'tweet.fields': 'author_id,created_at,entities,public_metrics,attachments',
+        'expansions': 'author_id,attachments.media_keys',
+        'user.fields': 'name,username,profile_image_url',
+        'media.fields': 'type,url,preview_image_url,alt_text,width,height',
+    }
     if since_id:
         params['since_id'] = since_id
     posts = {}
     while True:
         response = await client.get(
-            'https://api.x.com/2/tweets/search/recent', params=params,
-            headers={'Authorization': f"Bearer {os.environ['X_BEARER_TOKEN']}"})
+            'https://api.x.com/2/tweets/search/recent',
+            params=params,
+            headers={'Authorization': f'Bearer {os.environ["X_BEARER_TOKEN"]}'},
+        )
         response.raise_for_status()
         dados = response.json()
         if dados.get('errors'):
@@ -103,17 +113,24 @@ async def coletar(client):
         users = {user['id']: user for user in dados.get('includes', {}).get('users', [])}
         media = {item['media_key']: item for item in dados.get('includes', {}).get('media', [])}
         for post in dados.get('data', []):
-            posts[post['id']] = {**post, 'author': users.get(post.get('author_id'), {}),
-                                 'hashtags': [h['tag'] for h in post.get('entities', {}).get('hashtags', [])],
-                                 'media': [media[key] for key in post.get('attachments', {}).get('media_keys', [])
-                                           if key in media]}
+            posts[post['id']] = {
+                **post,
+                'author': users.get(post.get('author_id'), {}),
+                'hashtags': [h['tag'] for h in post.get('entities', {}).get('hashtags', [])],
+                'media': [
+                    media[key]
+                    for key in post.get('attachments', {}).get('media_keys', [])
+                    if key in media
+                ],
+            }
         token = dados.get('meta', {}).get('next_token')
         if not token:
             break
         params['next_token'] = token
     conhecidos = {p['id'] for p in pendentes + aprovados}
-    pendentes.extend(p for p in sorted(posts.values(), key=lambda p: int(p['id']))
-                     if p['id'] not in conhecidos)
+    pendentes.extend(
+        p for p in sorted(posts.values(), key=lambda p: int(p['id'])) if p['id'] not in conhecidos
+    )
     if posts:
         since_id = max(posts, key=int)
     ultima_coleta = time.time()
@@ -139,8 +156,12 @@ async def polling():
                 espera = max(intervalo, 60)
                 if status == 429:
                     try:
-                        espera = max(espera, float(exc.response.headers.get(
-                            'x-rate-limit-reset', '0')) - time.time() + 1)
+                        espera = max(
+                            espera,
+                            float(exc.response.headers.get('x-rate-limit-reset', '0'))
+                            - time.time()
+                            + 1,
+                        )
                     except ValueError:
                         pass
                 logger.warning('%s; nova tentativa em %.0fs', ultimo_erro, espera)
@@ -169,12 +190,20 @@ async def lifespan(app):
     app.state.wake = asyncio.Event()
     app.state.interval = float(os.getenv('POLL_INTERVAL_SECONDS', '30'))
     app.state.next_poll = None
-    app.state.moderacao = os.getenv('MODERACAO_ATIVA', 'true').strip().lower() not in {'false', '0', 'nao', 'não'}
+    app.state.moderacao = os.getenv('MODERACAO_ATIVA', 'true').strip().lower() not in {
+        'false',
+        '0',
+        'nao',
+        'não',
+    }
     task = None
     if modo == 'live':
         if not os.getenv('X_BEARER_TOKEN'):
             raise RuntimeError('Preencha X_BEARER_TOKEN no .env')
-        if os.getenv('WEBHOOK_TELAO') and httpx.URL(os.environ['WEBHOOK_TELAO']).scheme not in {'http', 'https'}:
+        if os.getenv('WEBHOOK_TELAO') and httpx.URL(os.environ['WEBHOOK_TELAO']).scheme not in {
+            'http',
+            'https',
+        }:
             raise RuntimeError('WEBHOOK_TELAO deve ser uma URL HTTP(S)')
         if app.state.moderacao:
             task = asyncio.create_task(polling())
@@ -203,15 +232,22 @@ async def exigir_senha(request: Request, call_next):
     usuario = os.getenv('APP_USUARIO', 'admin')
     esquema, _, valor = request.headers.get('authorization', '').partition(' ')
     try:
-        informado_usuario, _, informada_senha = base64.b64decode(valor).decode('utf-8').partition(':')
+        informado_usuario, _, informada_senha = (
+            base64.b64decode(valor).decode('utf-8').partition(':')
+        )
     except (binascii.Error, UnicodeDecodeError):
         informado_usuario = informada_senha = ''
-    if (esquema.lower() == 'basic'
-            and secrets.compare_digest(informado_usuario.encode(), usuario.encode())
-            and secrets.compare_digest(informada_senha.encode(), senha.encode())):
+    if (
+        esquema.lower() == 'basic'
+        and secrets.compare_digest(informado_usuario.encode(), usuario.encode())
+        and secrets.compare_digest(informada_senha.encode(), senha.encode())
+    ):
         return await call_next(request)
-    return Response('Acesso restrito.', status_code=401,
-                    headers={'WWW-Authenticate': 'Basic realm="Lakraya", charset="UTF-8"'})
+    return Response(
+        'Acesso restrito.',
+        status_code=401,
+        headers={'WWW-Authenticate': 'Basic realm="Lakraya", charset="UTF-8"'},
+    )
 
 
 @app.get('/', include_in_schema=False)
@@ -242,7 +278,10 @@ async def intervalo(config: IntervalConfig):
 @app.post('/coletar')
 async def solicitar_coleta():
     if app.state.mode == 'demo':
-        return {'ok': True, 'message': 'Modo demo: coleta desativada. Use APP_MODE=live para consultar o X.'}
+        return {
+            'ok': True,
+            'message': 'Modo demo: coleta desativada. Use APP_MODE=live para consultar o X.',
+        }
     if not app.state.moderacao:
         return {'ok': True, 'message': 'Coleta da moderação desligada (MODERACAO_ATIVA=false).'}
     if app.state.collection_lock.locked():
@@ -255,15 +294,23 @@ async def solicitar_coleta():
 
 @app.get('/health')
 async def health():
-    return {'status': 'degraded' if ultimo_erro else 'ok',
-            'mode': app.state.mode, 'ultimo_erro': ultimo_erro,
-            'query': os.getenv('X_QUERY', '#suafesta -is:retweet -is:reply'),
-            'interval': app.state.interval, 'ultima_coleta': ultima_coleta,
-            'ultimo_total': ultimo_total, 'next_poll': app.state.next_poll,
-            'ultima_verificacao': ultima_verificacao, 'total_removidos': total_removidos,
-            'coletando': app.state.collection_lock.locked(), 'moderacao_ativa': app.state.moderacao,
-            'webhook_configurado': bool(os.getenv('WEBHOOK_TELAO')),
-            'pendentes': len(pendentes), 'aprovados': len(aprovados)}
+    return {
+        'status': 'degraded' if ultimo_erro else 'ok',
+        'mode': app.state.mode,
+        'ultimo_erro': ultimo_erro,
+        'query': os.getenv('X_QUERY', '#suafesta -is:retweet -is:reply'),
+        'interval': app.state.interval,
+        'ultima_coleta': ultima_coleta,
+        'ultimo_total': ultimo_total,
+        'next_poll': app.state.next_poll,
+        'ultima_verificacao': ultima_verificacao,
+        'total_removidos': total_removidos,
+        'coletando': app.state.collection_lock.locked(),
+        'moderacao_ativa': app.state.moderacao,
+        'webhook_configurado': bool(os.getenv('WEBHOOK_TELAO')),
+        'pendentes': len(pendentes),
+        'aprovados': len(aprovados),
+    }
 
 
 @app.get('/pendentes')
@@ -285,8 +332,9 @@ async def aprovar(post_id: str):
         if app.state.mode == 'live' and os.getenv('WEBHOOK_TELAO'):
             try:
                 async with httpx.AsyncClient(timeout=20) as client:
-                    response = await client.post(os.environ['WEBHOOK_TELAO'], json=post,
-                                                 headers={'Idempotency-Key': post_id})
+                    response = await client.post(
+                        os.environ['WEBHOOK_TELAO'], json=post, headers={'Idempotency-Key': post_id}
+                    )
                     response.raise_for_status()
             except httpx.HTTPError:
                 raise HTTPException(502, 'Falha no webhook; post mantido em pendentes.') from None
