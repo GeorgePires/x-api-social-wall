@@ -57,69 +57,59 @@
       bottom: innerHeight - Math.min(80, innerHeight * 0.12),
     };
   }
-  function overlap(a, b, gap = 24) {
-    const w = Math.min(a.x + a.w + gap, b.x + b.w + gap) - Math.max(a.x, b.x);
-    const h = Math.min(a.y + a.h + gap, b.y + b.h + gap) - Math.max(a.y, b.y);
-    return w > 0 && h > 0 ? w * h : 0;
-  }
-  function rectOf(card) {
-    return {
-      x: parseFloat(card.style.left),
-      y: parseFloat(card.style.top),
-      w: card.offsetWidth,
-      h: card.offsetHeight,
-    };
-  }
-  function place(card, others) {
+  function slotBox(slot) {
     const box = area();
-    const w = card.offsetWidth,
-      h = card.offsetHeight;
-    const maxX = Math.max(box.left, box.right - w);
-    const maxY = Math.max(box.top, box.bottom - h);
-    let best = null;
-    for (let i = 0; i < 40; i++) {
-      const spot = {
-        x: box.left + Math.random() * (maxX - box.left),
-        y: box.top + Math.random() * (maxY - box.top),
-        w,
-        h,
-      };
-      const cost = others.reduce((sum, other) => sum + overlap(spot, rectOf(other)), 0);
-      if (!best || cost < best.cost) best = { ...spot, cost };
-      if (cost === 0) break;
+    const gap = 24;
+    if (box.right - box.left >= box.bottom - box.top) {
+      const mid = (box.left + box.right) / 2;
+      return slot === 0 ? { ...box, right: mid - gap / 2 } : { ...box, left: mid + gap / 2 };
     }
-    card.style.left = best.x + 'px';
-    card.style.top = best.y + 'px';
+    const mid = (box.top + box.bottom) / 2;
+    return slot === 0 ? { ...box, bottom: mid - gap / 2 } : { ...box, top: mid + gap / 2 };
+  }
+  function fit(card) {
+    const box = slotBox(Number(card.dataset.slot));
+    card.style.maxWidth = box.right - box.left + 'px';
+    card.style.maxHeight = box.bottom - box.top + 'px';
+    card.style.setProperty('--slot-h', box.bottom - box.top + 'px');
+    return box;
+  }
+  function place(card) {
+    const box = fit(card);
+    const maxX = Math.max(box.left, box.right - card.offsetWidth);
+    const maxY = Math.max(box.top, box.bottom - card.offsetHeight);
+    card.style.left = box.left + Math.random() * (maxX - box.left) + 'px';
+    card.style.top = box.top + Math.random() * (maxY - box.top) + 'px';
   }
   function clamp(card) {
-    const box = area();
-    const x = Math.min(
-      parseFloat(card.style.left),
-      Math.max(box.left, box.right - card.offsetWidth),
-    );
-    const y = Math.min(
-      parseFloat(card.style.top),
-      Math.max(box.top, box.bottom - card.offsetHeight),
-    );
-    card.style.left = Math.max(box.left, x) + 'px';
-    card.style.top = Math.max(box.top, y) + 'px';
+    const box = fit(card);
+    const maxX = Math.max(box.left, box.right - card.offsetWidth);
+    const maxY = Math.max(box.top, box.bottom - card.offsetHeight);
+    const x = Math.min(Math.max(parseFloat(card.style.left) || box.left, box.left), maxX);
+    const y = Math.min(Math.max(parseFloat(card.style.top) || box.top, box.top), maxY);
+    card.style.left = x + 'px';
+    card.style.top = y + 'px';
   }
+  const watcher = new ResizeObserver((entries) => entries.forEach((e) => clamp(e.target)));
   function removeCard(card) {
     cards = cards.filter((c) => c !== card);
     card.classList.remove('card-in');
     card.classList.add('card-out');
+    watcher.unobserve(card);
     setTimeout(() => card.remove(), FADE_MS);
   }
-  function addCard(post) {
+  function addCard(post, slot) {
     const card = document.createElement('div');
     const content = postNodes(post);
     card.className = 'stage tweet-card';
     card.classList.toggle('with-media', content.length > 3);
     card.dataset.key = postKey(post);
+    card.dataset.slot = slot;
     card.replaceChildren(...content);
     document.body.append(card);
-    place(card, cards);
+    place(card);
     cards.push(card);
+    watcher.observe(card);
     card.getBoundingClientRect();
     card.classList.add('card-in');
   }
@@ -146,8 +136,14 @@
     if (!list.length) return;
     const post = pickNext(list);
     if (!post) return;
-    if (cards.length >= MAX_CARDS) removeCard(cards[0]);
-    addCard(post);
+    const staying = cards.length >= MAX_CARDS ? cards[1] : cards[0];
+    const slot = staying ? 1 - Number(staying.dataset.slot) : Math.round(Math.random());
+    if (cards.length >= MAX_CARDS) {
+      removeCard(cards[0]);
+      setTimeout(() => addCard(post, slot), FADE_MS);
+    } else {
+      addCard(post, slot);
+    }
   }
 
   setInterval(step, STEP_MS);
