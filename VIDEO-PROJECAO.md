@@ -5,8 +5,8 @@ em loop e sem áudio. O vídeo cobre a tela com proporção preservada e recorte
 bordas quando necessário. A logo do cabeçalho e os tweets continuam sobre o fundo.
 As filas, aprovação, coleta e temporização dos tweets não foram alteradas.
 
-- Vídeo: http://127.0.0.1:8000/telao?visual=teste
-- Imagem anterior: http://127.0.0.1:8000/telao?visual=teste&fundo=imagem
+- Vídeo: http://127.0.0.1:8000/telao?visual=personalizado
+- Imagem anterior: http://127.0.0.1:8000/telao?visual=personalizado&fundo=imagem
 
 Atualize com Ctrl+F5. O botão existente de projeção personalizada abre o vídeo.
 Se o navegador bloquear o autoplay, use “Iniciar vídeo de fundo”. Se o arquivo

@@ -1,42 +1,118 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lakraya Produções · Sorteio</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/sorteio.css"><script src="/static/sorteio.js" defer></script></head>
-<body><main class="shell">
-<header><div class="brand"><img class="brand-logo" src="/static/logo-lakobras.webp" alt="Lakobras"><span>LAKRAYA <small>PRODUÇÕES</small></span></div><nav style="flex-wrap:wrap"><button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">⚙ Configurações</button><a href="/">← Moderação</a><a href="/docs">API / Swagger ↗</a></nav></header>
-<section class="intro"><div><span class="eyebrow">SORTEIO NO X</span><h1>🐍 SORTEIO LAKOBRAS 4! 🔥</h1><p>Participa quem comentou marcando alguém. Cada candidato sorteado é conferido: curtida, repost do post fixado e se segue o perfil.</p></div><span id="mode" class="badge">Conectando…</span></section>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lakraya Produções · Sorteio</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/lakraya.css" />
+    <link rel="stylesheet" href="/static/sorteio.css" />
+    <script src="/static/sorteio.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="brand">
+          <img class="brand-logo" src="/static/logo-lakobras.webp" alt="Lakobras" /><span
+            >LAKRAYA <small>PRODUÇÕES</small></span
+          >
+        </div>
+        <nav style="flex-wrap: wrap">
+          <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">
+            ⚙ Configurações</button
+          ><a href="/">← Moderação</a><a href="/docs">API / Swagger ↗</a>
+        </nav>
+      </header>
+      <section class="intro">
+        <div>
+          <span class="eyebrow">SORTEIO NO X</span>
+          <h1>🐍 SORTEIO LAKOBRAS 4! 🔥</h1>
+          <p>
+            Participa quem comentou marcando alguém. Cada candidato sorteado é conferido: curtida,
+            repost do post fixado e se segue o perfil.
+          </p>
+        </div>
+        <span id="mode" class="badge">Conectando…</span>
+      </section>
 
-<div id="settings" hidden>
-<form id="config" class="panel">
-  <h2>1. Configuração</h2>
-  <div class="fields">
-    <label>Post do sorteio<input name="post" required placeholder="https://x.com/perfil/status/…"></label>
-    <label>Perfil oficial<input name="perfil" required placeholder="@perfil"></label>
-    <label>Post fixado (line-up)<input name="post_fixado" required placeholder="https://x.com/perfil/status/…"></label>
-    <label>Ganhadores<input name="ganhadores" type="number" min="1" max="50" value="1" required></label>
-    <label>Páginas de “seguindo” por candidato<input name="max_paginas_seguindo" type="number" min="1" max="20" value="3" required><small>100 perfis por página, dos mais recentes.</small></label>
-  </div>
-  <button class="primary" type="submit">Salvar e validar no X</button>
-  <div id="config-info"></div>
-  <div id="login-box" class="login-box"></div>
-</form>
+      <div id="settings" hidden>
+        <form id="config" class="panel">
+          <h2>1. Configuração</h2>
+          <div class="fields">
+            <label
+              >Post do sorteio<input
+                name="post"
+                required
+                placeholder="https://x.com/perfil/status/…"
+            /></label>
+            <label>Perfil oficial<input name="perfil" required placeholder="@perfil" /></label>
+            <label
+              >Post fixado (line-up)<input
+                name="post_fixado"
+                required
+                placeholder="https://x.com/perfil/status/…"
+            /></label>
+            <label
+              >Ganhadores<input name="ganhadores" type="number" min="1" max="50" value="1" required
+            /></label>
+            <label
+              >Páginas de “seguindo” por candidato<input
+                name="max_paginas_seguindo"
+                type="number"
+                min="1"
+                max="20"
+                value="3"
+                required
+              /><small>100 perfis por página, dos mais recentes.</small></label
+            >
+          </div>
+          <button class="primary" type="submit">Salvar e validar no X</button>
+          <div id="config-info"></div>
+          <div id="login-box" class="login-box"></div>
+        </form>
 
-<section class="panel">
-  <h2>2. Participantes</h2>
-  <p>Busca as respostas diretas ao post do sorteio. Só entra quem marcou outra pessoa (sem contar o perfil oficial nem a si mesmo). Cada pessoa diferente marcada vale uma chance: marcar a mesma pessoa de novo não soma. A coleta aqui é só uma prévia: ao iniciar o sorteio, a coleta final é feita automaticamente.</p>
-  <button id="collect" class="primary">Coletar comentários</button>
-  <section class="stats"><article><span>Comentaristas</span><strong id="c-total">—</strong></article><article><span>Elegíveis (marcaram alguém)</span><strong id="c-ok">—</strong></article><article><span>Última coleta</span><strong id="c-last">—</strong></article></section>
-  <details><summary>Ver participantes</summary><div id="people" class="people"></div></details>
-</section>
-</div>
+        <section class="panel">
+          <h2>2. Participantes</h2>
+          <p>
+            Busca as respostas diretas ao post do sorteio. Só entra quem marcou outra pessoa (sem
+            contar o perfil oficial nem a si mesmo). Cada pessoa diferente marcada vale uma chance:
+            marcar a mesma pessoa de novo não soma. A coleta aqui é só uma prévia: ao iniciar o
+            sorteio, a coleta final é feita automaticamente.
+          </p>
+          <button id="collect" class="primary">Coletar comentários</button>
+          <section class="stats">
+            <article><span>Comentaristas</span><strong id="c-total">—</strong></article>
+            <article><span>Elegíveis (marcaram alguém)</span><strong id="c-ok">—</strong></article>
+            <article><span>Última coleta</span><strong id="c-last">—</strong></article>
+          </section>
+          <details>
+            <summary>Ver participantes</summary>
+            <div id="people" class="people"></div>
+          </details>
+        </section>
+      </div>
 
-<section class="panel">
-  <h2>Sorteio</h2>
-  <div id="summary" class="summary"></div>
-  <div class="actions"><button id="start">Encerrar participação</button><button id="next" class="primary">Sortear ganhador</button></div>
-  <div id="round" class="meta"></div>
-  <div id="pending"></div>
-  <h3>Ganhadores</h3><div id="winners" class="grid"></div>
-  <details><summary id="dq-title">Desclassificados</summary><div id="dq" class="grid"></div></details>
-</section>
-<p id="notice" role="status" aria-live="polite"></p>
-<footer>Estado em memória: reiniciar a aplicação apaga a configuração e os participantes. Cada rodada é salva em JSON na pasta sorteios/ (semente, ordem e verificações) para auditoria.</footer>
-</main></body></html>
+      <section class="panel">
+        <h2>Sorteio</h2>
+        <div id="summary" class="summary"></div>
+        <div class="actions">
+          <button id="start">Encerrar participação</button
+          ><button id="next" class="primary">Sortear ganhador</button>
+        </div>
+        <div id="round" class="meta"></div>
+        <div id="pending"></div>
+        <h3>Ganhadores</h3>
+        <div id="winners" class="grid"></div>
+        <details>
+          <summary id="dq-title">Desclassificados</summary>
+          <div id="dq" class="grid"></div>
+        </details>
+      </section>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <footer>
+        Estado em memória: reiniciar a aplicação apaga a configuração e os participantes. Cada
+        rodada é salva em JSON na pasta sorteios/ (semente, ordem e verificações) para auditoria.
+      </footer>
+    </main>
+  </body>
+</html>

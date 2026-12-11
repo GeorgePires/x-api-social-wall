@@ -1,6 +1,6 @@
 # Teste visual reversível — 10/10/2026
 
-Abra **http://127.0.0.1:8000/telao?visual=teste** para experimentar.
+Abra **http://127.0.0.1:8000/telao?visual=personalizado** para experimentar.
 A versão normal permanece em **http://127.0.0.1:8000/telao**.
 O painel de moderação não foi alterado. O experimento não é uma versão definitiva.
 
@@ -19,7 +19,7 @@ Cards usam fundo escuro para leitura sobre as letras brancas da imagem. Anexos c
 
 - Alterado: `static/telao.html` (carregamento do script condicional).
 - Adicionados: `static/experimental.js`, `static/experimental.css`, `static/experimental-background.png`.
-- Documentação e rollback: `TESTE-VISUAL.md`, `restaurar-visual.ps1`.
+- Documentação: `TESTE-VISUAL.md`.
 - Snapshot anterior: `backups/antes-teste-visual-20261010/`.
 
 O snapshot contém o código e os arquivos estáticos anteriores. `.env`, ambiente Python,
@@ -27,15 +27,8 @@ credenciais e dados em memória não foram copiados nem alterados por este teste
 
 ## Voltar à versão anterior
 
-Para comparar sem mudar arquivos, remova `?visual=teste` da URL.
+Para comparar sem mudar arquivos, remova `?visual=personalizado` da URL.
 
-Para restaurar o HTML original integralmente, execute no PowerShell, na pasta do projeto:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\restaurar-visual.ps1
-```
-
-O script verifica os hashes do backup e da edição antes de restaurar. Se alguém editar
-o HTML depois deste teste, ele interrompe para evitar sobrescrever trabalho posterior.
-Ele preserva o backup e deixa os três arquivos experimentais inativos. Eles podem ser
-arquivados após a decisão. Atualize a página com Ctrl+F5; não é necessário reiniciar a API.
+O telão normal (sem o parâmetro) continua disponível o tempo todo. O snapshot em
+`backups/antes-teste-visual-20261010/` e o histórico do git guardam as versões antigas,
+caso seja preciso comparar.

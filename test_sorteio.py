@@ -11,13 +11,23 @@ from fastapi.testclient import TestClient
 import app as service
 import sorteio as mod
 
-CONTA = {'id': '1', 'username': 'lakrayaprod', 'pinned_tweet_id': '200', 'public_metrics': {'followers_count': 9}}
+CONTA = {
+    'id': '1',
+    'username': 'lakrayaprod',
+    'pinned_tweet_id': '200',
+    'public_metrics': {'followers_count': 9},
+}
 
 
 def reply(pid, author, mentions, parent='100', created='2025-01-01T10:00:00.000Z'):
-    return {'id': pid, 'author_id': author, 'text': '...', 'created_at': created,
-            'referenced_tweets': [{'type': 'replied_to', 'id': parent}],
-            'entities': {'mentions': [{'username': m} for m in mentions]}}
+    return {
+        'id': pid,
+        'author_id': author,
+        'text': '...',
+        'created_at': created,
+        'referenced_tweets': [{'type': 'replied_to', 'id': parent}],
+        'entities': {'mentions': [{'username': m} for m in mentions]},
+    }
 
 
 class FakeX:
@@ -47,25 +57,52 @@ class FakeX:
         if path == '/2/users/by/username/lakrayaprod':
             return httpx.Response(200, json={'data': CONTA})
         if path == '/2/tweets':
-            return httpx.Response(200, json={'data': [
-                {'id': '100', 'author_id': '1', 'created_at': '2026-11-17T22:35:00.000Z',
-                 'public_metrics': {'like_count': self.like_count}},
-                {'id': '200', 'author_id': '1', 'public_metrics': {'retweet_count': self.retweet_count}}]})
+            return httpx.Response(
+                200,
+                json={
+                    'data': [
+                        {
+                            'id': '100',
+                            'author_id': '1',
+                            'created_at': '2026-11-17T22:35:00.000Z',
+                            'public_metrics': {'like_count': self.like_count},
+                        },
+                        {
+                            'id': '200',
+                            'author_id': '1',
+                            'public_metrics': {'retweet_count': self.retweet_count},
+                        },
+                    ]
+                },
+            )
         if path == '/2/tweets/search/recent':
             self.query = request.url.params['query']
-            users = [{'id': u, 'username': f'user{u}'} for u in ('1', '10', '11', '12', '13', '14', '15')]
-            return httpx.Response(200, json={'data': [
-                reply('500', '10', ['lakrayaprod', 'amiga']),
-                reply('508', '10', ['lakrayaprod', 'prima']),     # 10 tem 2 chances
-                reply('509', '10', ['lakrayaprod', 'AMIGA', 'Prima']),  # repetidas: nao somam
-                reply('501', '11', ['lakrayaprod']),             # sem marcar ninguem
-                reply('502', '12', ['lakrayaprod', 'user12']),    # marcou a si mesmo
-                reply('503', '13', ['user10', 'outra'], parent='500'),  # resposta a comentario
-                reply('504', '1', ['lakrayaprod', 'x']),          # propria conta
-                reply('505', '14', ['lakrayaprod', 'Amigo']),
-                reply('506', '11', ['lakrayaprod', 'amigo2']),    # 11 passa a ser elegivel
-                reply('507', '15', ['lakrayaprod', 'tarde'], created='2099-01-01T00:00:00.000Z'),
-            ], 'includes': {'users': users}})
+            users = [
+                {'id': u, 'username': f'user{u}'} for u in ('1', '10', '11', '12', '13', '14', '15')
+            ]
+            return httpx.Response(
+                200,
+                json={
+                    'data': [
+                        reply('500', '10', ['lakrayaprod', 'amiga']),
+                        reply('508', '10', ['lakrayaprod', 'prima']),
+                        reply('509', '10', ['lakrayaprod', 'AMIGA', 'Prima']),
+                        reply('501', '11', ['lakrayaprod']),
+                        reply('502', '12', ['lakrayaprod', 'user12']),
+                        reply('503', '13', ['user10', 'outra'], parent='500'),
+                        reply('504', '1', ['lakrayaprod', 'x']),
+                        reply('505', '14', ['lakrayaprod', 'Amigo']),
+                        reply('506', '11', ['lakrayaprod', 'amigo2']),
+                        reply(
+                            '507',
+                            '15',
+                            ['lakrayaprod', 'tarde'],
+                            created='2099-01-01T00:00:00.000Z',
+                        ),
+                    ],
+                    'includes': {'users': users},
+                },
+            )
         if path.endswith('/liking_users'):
             return self.page(request, self.likers)
         if path.endswith('/retweeted_by'):
@@ -79,7 +116,7 @@ class FakeX:
     def page(request, ids):
         start = int(request.url.params.get('pagination_token', 0))
         size = int(request.url.params.get('max_results', 100))
-        chunk = ids[start:start + size]
+        chunk = ids[start : start + size]
         meta = {'next_token': str(start + size)} if start + size < len(ids) else {}
         return httpx.Response(200, json={'data': [{'id': i} for i in chunk], 'meta': meta})
 
@@ -104,27 +141,48 @@ class SorteioTests(unittest.TestCase):
         async def idle():
             await asyncio.Event().wait()
 
-        env = {'APP_MODE': 'live', 'X_BEARER_TOKEN': 'fake', 'WEBHOOK_TELAO': '', 'X_CLIENT_ID': 'cid'}
-        with patch.dict(os.environ, env), patch.object(service, 'polling', idle), \
-                patch.object(mod.httpx, 'AsyncClient', factory), TestClient(service.app) as client:
+        env = {
+            'APP_MODE': 'live',
+            'X_BEARER_TOKEN': 'fake',
+            'WEBHOOK_TELAO': '',
+            'X_CLIENT_ID': 'cid',
+        }
+        with (
+            patch.dict(os.environ, env),
+            patch.object(service, 'polling', idle),
+            patch.object(mod.httpx, 'AsyncClient', factory),
+            TestClient(service.app) as client,
+        ):
             return steps(client)
 
     def entrar(self, client):
         r = client.get('/sorteio/login', follow_redirects=False)
         state = httpx.URL(r.headers['location']).params['state']
-        r = client.get('/sorteio/callback', params={'state': state, 'code': 'abc'}, follow_redirects=False)
+        r = client.get(
+            '/sorteio/callback', params={'state': state, 'code': 'abc'}, follow_redirects=False
+        )
         self.assertIn('login=ok', r.headers['location'])
 
     def configurar(self, client, ganhadores=1):
-        r = client.post('/sorteio/configurar', json={
-            'post': 'https://x.com/lakrayaprod/status/100?s=20', 'perfil': 'https://x.com/lakrayaprod',
-            'post_fixado': 'https://x.com/lakrayaprod/status/200', 'ganhadores': ganhadores})
+        r = client.post(
+            '/sorteio/configurar',
+            json={
+                'post': 'https://x.com/lakrayaprod/status/100?s=20',
+                'perfil': 'https://x.com/lakrayaprod',
+                'post_fixado': 'https://x.com/lakrayaprod/status/200',
+                'ganhadores': ganhadores,
+            },
+        )
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
 
     def test_link_parsing(self):
-        self.assertEqual(mod.extrair_post_id(
-            'https://x.com/lakrayaprod/status/2122820829142749434?a=ucY0umyIiywzMLaZNSo&s=20'), '2122820829142749434')
+        self.assertEqual(
+            mod.extrair_post_id(
+                'https://x.com/lakrayaprod/status/2122820829142749434?a=ucY0umyIiywzMLaZNSo&s=20'
+            ),
+            '2122820829142749434',
+        )
         self.assertEqual(mod.extrair_usuario('https://x.com/lakrayaprod'), 'lakrayaprod')
         self.assertEqual(mod.extrair_usuario('@lakrayaprod'), 'lakrayaprod')
         with self.assertRaises(ValueError):
@@ -153,9 +211,11 @@ class SorteioTests(unittest.TestCase):
         self.assertTrue(any('7 dias' in a for a in estado['avisos']))
 
     def test_draw_skips_rule_breakers_and_is_reproducible(self):
-        # 10 cumpre tudo; 11 nao curtiu; 14 nao segue
-        fake = FakeX(likers=['10', '14', '99'], reposters=['10', '11', '14'],
-                     following={'10': ['5', '1'], '14': ['5']})
+        fake = FakeX(
+            likers=['10', '14', '99'],
+            reposters=['10', '11', '14'],
+            following={'10': ['5', '1'], '14': ['5']},
+        )
 
         def steps(client):
             self.configurar(client)
@@ -173,8 +233,8 @@ class SorteioTests(unittest.TestCase):
         self.assertEqual(estado['total_chances'], 4)
         ordem = mod.ordem_ponderada([('10', 2), ('11', 1), ('14', 1)], estado['semente'])
         conferidos = [d['user']['id'] for d in estado['desclassificados']] + ['10']
-        self.assertEqual(conferidos, ordem[:len(conferidos)])
-        self.assertEqual(fake.calls.count('/2/tweets/100/liking_users'), 1)  # cache reaproveitado
+        self.assertEqual(conferidos, ordem[: len(conferidos)])
+        self.assertEqual(fake.calls.count('/2/tweets/100/liking_users'), 1)
         self.assertEqual(fake.auth['/2/tweets/100/liking_users'], 'Bearer user-token')
         self.assertEqual(fake.auth['/2/tweets/200/retweeted_by'], 'Bearer fake')
         self.assertNotIn('user-token', str(estado))
@@ -182,8 +242,11 @@ class SorteioTests(unittest.TestCase):
         self.assertEqual(len(salvo), 1)
 
     def test_one_click_draws_all_configured_winners(self):
-        fake = FakeX(likers=['10', '11', '14'], reposters=['10', '11', '14'],
-                     following={u: ['1'] for u in ('10', '11', '14')})
+        fake = FakeX(
+            likers=['10', '11', '14'],
+            reposters=['10', '11', '14'],
+            following={u: ['1'] for u in ('10', '11', '14')},
+        )
 
         def steps(client):
             self.configurar(client, ganhadores=3)
@@ -198,11 +261,17 @@ class SorteioTests(unittest.TestCase):
     def test_more_valid_comments_more_chances(self):
         primeiros = [mod.ordem_ponderada([('a', 1), ('b', 3)], str(i))[0] for i in range(4000)]
         self.assertAlmostEqual(primeiros.count('b') / len(primeiros), 0.75, delta=0.03)
-        self.assertEqual(mod.ordem_ponderada([('a', 1), ('b', 3)], 'x'),
-                         mod.ordem_ponderada([('a', 1), ('b', 3)], 'x'))
+        self.assertEqual(
+            mod.ordem_ponderada([('a', 1), ('b', 3)], 'x'),
+            mod.ordem_ponderada([('a', 1), ('b', 3)], 'x'),
+        )
 
     def test_forbidden_likes_list_is_not_requested_again(self):
-        fake = FakeX(likers=[], reposters=['10', '11', '14'], following={u: ['1'] for u in ('10', '11', '14')})
+        fake = FakeX(
+            likers=[],
+            reposters=['10', '11', '14'],
+            following={u: ['1'] for u in ('10', '11', '14')},
+        )
         fake.status = {'/2/tweets/100/liking_users': 403}
 
         def steps(client):
@@ -218,13 +287,15 @@ class SorteioTests(unittest.TestCase):
         estado = self.run_client(fake, steps)
         self.assertEqual(fake.calls.count('/2/tweets/100/liking_users'), 1)
         self.assertTrue(estado['curtidas']['bloqueada'])
-        # Falha de acesso nao desclassifica ninguem nem consome candidatos.
         self.assertEqual(estado['desclassificados'], [])
         self.assertEqual(estado['posicao'], 0)
 
     def test_login_uses_pkce_and_likes_need_login(self):
-        fake = FakeX(likers=['10', '11', '14'], reposters=['10', '11', '14'],
-                     following={u: ['1'] for u in ('10', '11', '14')})
+        fake = FakeX(
+            likers=['10', '11', '14'],
+            reposters=['10', '11', '14'],
+            following={u: ['1'] for u in ('10', '11', '14')},
+        )
 
         def steps(client):
             self.configurar(client)
@@ -233,7 +304,9 @@ class SorteioTests(unittest.TestCase):
             self.assertEqual(url.host, 'x.com')
             self.assertEqual(url.params['code_challenge_method'], 'S256')
             self.assertIn('like.read', url.params['scope'])
-            ruim = client.get('/sorteio/callback', params={'state': 'falso', 'code': 'x'}, follow_redirects=False)
+            ruim = client.get(
+                '/sorteio/callback', params={'state': 'falso', 'code': 'x'}, follow_redirects=False
+            )
             self.assertIn('login=erro', ruim.headers['location'])
             client.post('/sorteio/iniciar')
             r = client.post('/sorteio/proximo')
@@ -264,19 +337,22 @@ class SorteioTests(unittest.TestCase):
         fake = FakeX([], [], {})
 
         def steps(client):
-            self.configurar(client)  # sem coleta manual: o inicio faz a coleta final
+            self.configurar(client)
             return client.post('/sorteio/iniciar').json()
 
         estado = self.run_client(fake, steps)
         self.assertIn('/2/tweets/search/recent', fake.calls)
-        self.assertEqual(estado['total_ordem'], 3)  # 15 comentou depois do corte
+        self.assertEqual(estado['total_ordem'], 3)
         self.assertIsNotNone(estado['encerramento'])
         self.assertEqual(estado['periodo']['inicio'], '2026-11-17T22:35:00.000Z')
 
     def test_unconfirmed_like_disqualifies_and_draw_continues(self):
-        # X informa 5 curtidas mas so devolve 3 (10 e 14 fora): sem confirmacao, nao ganha
-        fake = FakeX(likers=['11', '98', '99'], reposters=['10', '11', '14'],
-                     following={u: ['1'] for u in ('10', '11', '14')}, like_count=5)
+        fake = FakeX(
+            likers=['11', '98', '99'],
+            reposters=['10', '11', '14'],
+            following={u: ['1'] for u in ('10', '11', '14')},
+            like_count=5,
+        )
 
         def steps(client):
             self.configurar(client)
@@ -331,7 +407,9 @@ class SorteioTests(unittest.TestCase):
     def test_demo_mode_blocks_x_calls(self):
         with patch.dict(os.environ, {'APP_MODE': 'demo'}), TestClient(service.app) as client:
             self.assertEqual(client.get('/sorteio').status_code, 200)
-            r = client.post('/sorteio/configurar', json={'post': '100', 'perfil': 'a', 'post_fixado': '200'})
+            r = client.post(
+                '/sorteio/configurar', json={'post': '100', 'perfil': 'a', 'post_fixado': '200'}
+            )
             self.assertEqual(r.status_code, 409)
 
 
