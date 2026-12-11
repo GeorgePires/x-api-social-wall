@@ -72,6 +72,7 @@
     card.style.maxWidth = box.right - box.left + 'px';
     card.style.maxHeight = box.bottom - box.top + 'px';
     card.style.setProperty('--slot-h', box.bottom - box.top + 'px');
+    card.style.setProperty('--slot-w', box.right - box.left + 'px');
     return box;
   }
   function place(card) {

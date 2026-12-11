@@ -164,3 +164,52 @@ body.projection.visual-test {
 .projection.visual-test .tweet-card .post-media.multiple img {
   height: min(16dvh, calc((var(--slot-h, 100dvh) - 270px) / 2));
 }
+.projection.visual-test .tweet-card.with-media {
+  width: min(var(--slot-w, 46vw), 820px);
+  height: min(var(--slot-h, 70dvh), 760px);
+  gap: 10px;
+}
+.projection.visual-test .tweet-card.with-media .message {
+  font-size: clamp(15px, 1.3vw, 22px);
+  line-height: 1.3;
+  flex: none;
+}
+.projection.visual-test .tweet-card.with-media .author,
+.projection.visual-test .tweet-card.with-media .tags {
+  flex: none;
+}
+.projection.visual-test .tweet-card.with-media .author strong {
+  font-size: 16px;
+}
+.projection.visual-test .tweet-card.with-media .author small,
+.projection.visual-test .tweet-card.with-media .tags {
+  font-size: 13px;
+}
+.projection.visual-test .tweet-card.with-media .avatar {
+  width: 36px;
+  height: 36px;
+}
+.projection.visual-test .tweet-card.with-media .post-media {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.projection.visual-test .tweet-card.with-media .post-media figure,
+.projection.visual-test .tweet-card.with-media .post-media a {
+  height: 100%;
+  min-height: 0;
+}
+.projection.visual-test .tweet-card.with-media .post-media figure {
+  display: flex;
+  flex-direction: column;
+}
+.projection.visual-test .tweet-card.with-media .post-media a {
+  flex: 1 1 auto;
+}
+.projection.visual-test .tweet-card.with-media .post-media img,
+.projection.visual-test .tweet-card.with-media .post-media.multiple img,
+.projection.visual-test .tweet-card.with-media .post-media.multiple figure:only-child img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
