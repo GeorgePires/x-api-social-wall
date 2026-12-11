@@ -1,0 +1,34 @@
+# Blueprint do Render: um unico processo, pois o estado fica em memoria.
+services:
+  - type: web
+    name: lakraya-sorteio
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.lock.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: APP_MODE
+        value: live
+      - key: MODERACAO_ATIVA
+        value: "false"
+      - key: APP_USUARIO
+        value: lakraya
+      - key: APP_SENHA
+        sync: false
+      - key: X_BEARER_TOKEN
+        sync: false
+      - key: X_CLIENT_ID
+        sync: false
+      - key: X_CLIENT_SECRET
+        sync: false
+      - key: X_REDIRECT_URI
+        value: https://lakraya-sorteio.onrender.com/sorteio/callback
+      - key: SORTEIO_POST
+        value: https://x.com/lakrayaprod/status/2122820829142749434
+      - key: SORTEIO_PERFIL
+        value: lakrayaprod
+      - key: SORTEIO_POST_FIXADO
+        value: https://x.com/lakrayaprod/status/2122440822998352108

@@ -12,3 +12,5 @@ backups/
 *.key
 id_ed25519*
 id_rsa*
+# Resultados de sorteios (contêm dados de participantes).
+sorteios/
