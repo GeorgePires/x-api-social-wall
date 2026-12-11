@@ -22,6 +22,11 @@ function show() {
   $('position').textContent = `${current + 1} / ${posts.length}`;
   if (signature === shown) return;
   shown = signature;
+  const content = postNodes(post);
+  $('stage').replaceChildren(...content);
+  $('stage').classList.toggle('with-media', content.length > 3);
+}
+function postNodes(post) {
   const author = node('div', '', 'author'),
     user = post.author || {};
   author.append(node('span', (user.name || '?').slice(0, 1), 'avatar'));
@@ -40,14 +45,14 @@ function show() {
     node('small', user.username ? '@' + user.username : ''),
   );
   author.append(info);
-  $('stage').replaceChildren(
+  const content = [
     author,
     node('p', post.text || '', 'message'),
     node('div', (post.hashtags || []).map((t) => '#' + t).join(' '), 'tags'),
-  );
+  ];
   const gallery = renderPostMedia(post);
-  $('stage').classList.toggle('with-media', gallery.childElementCount > 0);
-  if (gallery.childElementCount) $('stage').append(gallery);
+  if (gallery.childElementCount) content.push(gallery);
+  return content;
 }
 async function refresh() {
   try {

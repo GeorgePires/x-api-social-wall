@@ -100,24 +100,25 @@ body.projection.visual-test {
   font-size: 20px;
   padding: 24px 8px;
 }
-.visual-test .flash-active {
-  animation: experimental-flash 10s ease-in-out infinite;
+.visual-test.dual-active #stage {
+  display: none;
 }
-@keyframes experimental-flash {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-  8%,
-  84% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  94% {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.99);
-  }
+.projection.visual-test .tweet-card {
+  max-height: 60dvh;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition:
+    opacity 0.8s ease-in-out,
+    transform 0.8s ease-in-out;
+}
+.projection.visual-test .tweet-card.card-in {
+  opacity: 1;
+  transform: none;
+}
+.projection.visual-test .tweet-card.card-out {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.99);
 }
 @media (max-width: 700px) {
   .projection.visual-test .stage,
@@ -133,21 +134,9 @@ body.projection.visual-test {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .visual-test .flash-active {
-    animation-timing-function: steps(1);
-  }
-  @keyframes experimental-flash {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    8%,
-    84% {
-      opacity: 1;
-    }
-    94% {
-      opacity: 0;
-    }
+  .projection.visual-test .tweet-card,
+  .projection.visual-test .tweet-card.card-out {
+    transform: none;
   }
 }
 .visual-test .telao-logo {
@@ -160,4 +149,7 @@ body.projection.visual-test {
 .projection.visual-test .stage,
 .projection.visual-test .stage.with-media {
   background: rgba(0, 0, 0, 0.92);
+}
+.visual-test.dual-active #position {
+  display: none;
 }

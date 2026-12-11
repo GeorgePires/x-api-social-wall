@@ -39,48 +39,120 @@
       if (!video.error) retry.hidden = false;
     });
   }
-  const stage = document.getElementById('stage');
-  let zones = [],
-    previous = -1;
-  function nextZone() {
-    if (!zones.length) {
-      zones = Array.from({ length: 9 }, (_, i) => i);
-      for (let i = zones.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [zones[i], zones[j]] = [zones[j], zones[i]];
-      }
-      if (zones[zones.length - 1] === previous) [zones[0], zones[8]] = [zones[8], zones[0]];
-    }
-    return (previous = zones.pop());
+  const STEP_MS = 10000;
+  const FADE_MS = 800;
+  const MAX_CARDS = 2;
+  let cards = [],
+    nextIndex = 0;
+
+  function postKey(post) {
+    return post.id || JSON.stringify(post);
   }
-  function place(randomize = true) {
+  function area() {
     const margin = 16;
-    const top = Math.min(128, innerHeight * 0.18);
-    const bottom = Math.min(80, innerHeight * 0.12);
-    const maxX = Math.max(margin, innerWidth - stage.offsetWidth - margin);
-    const maxY = Math.max(top, innerHeight - stage.offsetHeight - bottom);
-    let x = parseFloat(stage.style.left) || margin,
-      y = parseFloat(stage.style.top) || top;
-    if (randomize) {
-      const zone = nextZone();
-      x = margin + (maxX - margin) * (((zone % 3) + Math.random()) / 3);
-      y = top + (maxY - top) * ((Math.floor(zone / 3) + Math.random()) / 3);
+    return {
+      left: margin,
+      top: Math.min(128, innerHeight * 0.18),
+      right: innerWidth - margin,
+      bottom: innerHeight - Math.min(80, innerHeight * 0.12),
+    };
+  }
+  function overlap(a, b, gap = 24) {
+    const w = Math.min(a.x + a.w + gap, b.x + b.w + gap) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.h + gap, b.y + b.h + gap) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  function rectOf(card) {
+    return {
+      x: parseFloat(card.style.left),
+      y: parseFloat(card.style.top),
+      w: card.offsetWidth,
+      h: card.offsetHeight,
+    };
+  }
+  function place(card, others) {
+    const box = area();
+    const w = card.offsetWidth,
+      h = card.offsetHeight;
+    const maxX = Math.max(box.left, box.right - w);
+    const maxY = Math.max(box.top, box.bottom - h);
+    let best = null;
+    for (let i = 0; i < 40; i++) {
+      const spot = {
+        x: box.left + Math.random() * (maxX - box.left),
+        y: box.top + Math.random() * (maxY - box.top),
+        w,
+        h,
+      };
+      const cost = others.reduce((sum, other) => sum + overlap(spot, rectOf(other)), 0);
+      if (!best || cost < best.cost) best = { ...spot, cost };
+      if (cost === 0) break;
     }
-    stage.style.left = Math.max(margin, Math.min(x, maxX)) + 'px';
-    stage.style.top = Math.max(top, Math.min(y, maxY)) + 'px';
+    card.style.left = best.x + 'px';
+    card.style.top = best.y + 'px';
   }
-  function update() {
-    const active = !stage.querySelector('.empty');
-    const started = active && !stage.classList.contains('flash-active');
-    stage.classList.toggle('flash-active', active);
-    requestAnimationFrame(() => place(started));
+  function clamp(card) {
+    const box = area();
+    const x = Math.min(
+      parseFloat(card.style.left),
+      Math.max(box.left, box.right - card.offsetWidth),
+    );
+    const y = Math.min(
+      parseFloat(card.style.top),
+      Math.max(box.top, box.bottom - card.offsetHeight),
+    );
+    card.style.left = Math.max(box.left, x) + 'px';
+    card.style.top = Math.max(box.top, y) + 'px';
   }
-  stage.addEventListener('animationiteration', (event) => {
-    if (event.animationName === 'experimental-flash') place();
-  });
-  new MutationObserver(update).observe(stage, { childList: true });
-  new ResizeObserver(() => place(false)).observe(stage);
-  window.addEventListener('resize', () => place(false));
+  function removeCard(card) {
+    cards = cards.filter((c) => c !== card);
+    card.classList.remove('card-in');
+    card.classList.add('card-out');
+    setTimeout(() => card.remove(), FADE_MS);
+  }
+  function addCard(post) {
+    const card = document.createElement('div');
+    const content = postNodes(post);
+    card.className = 'stage tweet-card';
+    card.classList.toggle('with-media', content.length > 3);
+    card.dataset.key = postKey(post);
+    card.replaceChildren(...content);
+    document.body.append(card);
+    place(card, cards);
+    cards.push(card);
+    card.getBoundingClientRect();
+    card.classList.add('card-in');
+  }
+  function pickNext(list) {
+    const visible = new Set(cards.map((c) => c.dataset.key));
+    for (let i = 0; i < list.length; i++) {
+      const post = list[(nextIndex + i) % list.length];
+      if (!visible.has(postKey(post))) {
+        nextIndex = (nextIndex + i + 1) % list.length;
+        return post;
+      }
+    }
+    return null;
+  }
+  function sync() {
+    const list = typeof posts !== 'undefined' ? posts : [];
+    const approved = new Set(list.map(postKey));
+    for (const card of [...cards]) if (!approved.has(card.dataset.key)) removeCard(card);
+    document.body.classList.toggle('dual-active', list.length > 0);
+    if (list.length && !cards.length) step();
+  }
+  function step() {
+    const list = typeof posts !== 'undefined' ? posts : [];
+    if (!list.length) return;
+    const post = pickNext(list);
+    if (!post) return;
+    if (cards.length >= MAX_CARDS) removeCard(cards[0]);
+    addCard(post);
+  }
+
+  setInterval(step, STEP_MS);
+  setInterval(sync, 1000);
+  window.addEventListener('resize', () => cards.forEach(clamp));
   css.onload = () => {
     const brand = document.querySelector('header .brand');
     if (brand) {
@@ -93,7 +165,6 @@
       logo.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;';
       brand.replaceChildren(logo);
     }
-    update();
+    sync();
   };
-  update();
 })();
