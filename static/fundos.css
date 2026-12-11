@@ -1,0 +1,56 @@
+.fundos {
+  margin-top: 24px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 24px;
+}
+.fundos-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.fundos-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+#fundo-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+.fundos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.fundo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.fundo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.fundo[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.fundo[aria-pressed='true'] span::before {
+  content: '● ';
+  color: var(--accent);
+}
+.fundo:disabled {
+  cursor: wait;
+}

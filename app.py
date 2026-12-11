@@ -323,6 +323,66 @@ async def listar_aprovados():
     return aprovados
 
 
+FUNDOS = [
+    ('todas-com-djs', 'Todas as festas · com DJs'),
+    ('todas-sem-djs', 'Todas as festas · sem DJs'),
+    ('lakraya-1ano', 'Lakraya #1 ano'),
+    ('coisas-quentes', 'Coisas Quentes'),
+    ('danca-que-passa', 'Dança Que Passa'),
+    ('baile-da-lakraya', 'Baile da Lakraya'),
+    ('kobras-e-lakrayas', 'Kobras & Lakrayas'),
+    ('lakraya-todas-transicoes', 'Todas as festas · lacraia cromada'),
+    ('lakraya-1-ano-transicoes', 'Lakraya #1 ano · lacraia cromada'),
+    ('coisas-quentes-transicoes', 'Coisas Quentes · lacraia cromada, fundo branco'),
+    ('coisas-quentes-transicoes-cor', 'Coisas Quentes · lacraia cromada, fundo vermelho'),
+    ('danca-que-passa-transicoes-cor', 'Dança Que Passa · lacraia cromada, fundo roxo'),
+    ('baile-da-lakraya-transicoes', 'Baile da Lakraya · lacraia cromada, fundo branco'),
+    ('baile-da-lakraya-transicoes-cor', 'Baile da Lakraya · lacraia cromada, fundo laranja'),
+    ('kobras-e-lakrayas-transicoes', 'Kobras & Lakrayas · lacraia cromada, fundo branco'),
+    ('kobras-e-lakrayas-transicoes-cor', 'Kobras & Lakrayas · lacraia cromada, fundo vinho'),
+]
+fundo_atual = FUNDOS[0][0]
+
+
+class FundoEscolha(BaseModel):
+    id: str
+
+
+def versionar(caminho):
+    arquivo = static_dir / caminho
+    versao = int(arquivo.stat().st_mtime) if arquivo.exists() else 0
+    return f'/static/{caminho}?v={versao}'
+
+
+def estado_fundo():
+    return {
+        'atual': fundo_atual,
+        'opcoes': [
+            {
+                'id': fundo_id,
+                'nome': nome,
+                'video': versionar(f'fundos/{fundo_id}.mp4'),
+                'imagem': versionar(f'fundos/{fundo_id}.jpg'),
+            }
+            for fundo_id, nome in FUNDOS
+        ],
+    }
+
+
+@app.get('/fundo')
+async def ver_fundo():
+    return estado_fundo()
+
+
+@app.post('/fundo')
+async def trocar_fundo(escolha: FundoEscolha):
+    global fundo_atual
+    if escolha.id not in dict(FUNDOS):
+        raise HTTPException(404, 'Fundo não encontrado.')
+    fundo_atual = escolha.id
+    return estado_fundo()
+
+
 @app.post('/aprovar/{post_id}')
 async def aprovar(post_id: str):
     async with app.state.approval_lock:

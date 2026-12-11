@@ -20,8 +20,7 @@ body.projection.visual-test {
   min-height: 100dvh;
   padding: 0;
   overflow: hidden;
-  background: #080808 url('/static/experimental-background.png') center center / cover no-repeat
-    fixed;
+  background: #080808 url('/static/fundos/todas-com-djs.jpg') center center / cover no-repeat fixed;
 }
 .visual-test header {
   position: fixed;
@@ -212,4 +211,7 @@ body.projection.visual-test {
   height: 100%;
   width: 100%;
   object-fit: contain;
+}
+.visual-test .projection-background-video {
+  transition: opacity 0.8s ease;
 }

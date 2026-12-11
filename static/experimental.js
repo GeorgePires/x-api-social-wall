@@ -6,39 +6,67 @@
   css.href = '/static/experimental.css';
   document.head.append(css);
   document.body.classList.add('visual-test');
-  if (new URLSearchParams(location.search).get('fundo') !== 'imagem') {
-    const video = document.createElement('video');
-    video.className = 'projection-background-video';
-    video.muted = true;
-    video.defaultMuted = true;
-    video.autoplay = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = 'auto';
-    video.setAttribute('aria-hidden', 'true');
-    video.src = '/static/background-coisas-quentes.mp4';
-    const retry = document.createElement('button');
-    retry.className = 'background-video-retry';
-    retry.textContent = 'Iniciar vídeo de fundo';
-    retry.hidden = true;
-    retry.onclick = () =>
-      video.play().catch(() => {
-        retry.hidden = false;
-      });
-    video.addEventListener('playing', () => {
-      retry.hidden = true;
+  const somenteImagem = new URLSearchParams(location.search).get('fundo') === 'imagem';
+  const retry = document.createElement('button');
+  retry.className = 'background-video-retry';
+  retry.textContent = 'Iniciar vídeo de fundo';
+  retry.hidden = true;
+  document.body.append(retry);
+  let fundoAtual = '',
+    video = null;
+
+  function trocarVideo(opcao) {
+    const novo = document.createElement('video');
+    novo.className = 'projection-background-video';
+    novo.muted = true;
+    novo.defaultMuted = true;
+    novo.autoplay = true;
+    novo.loop = true;
+    novo.playsInline = true;
+    novo.preload = 'auto';
+    novo.setAttribute('aria-hidden', 'true');
+    novo.style.opacity = '0';
+    novo.poster = opcao.imagem;
+    novo.src = opcao.video;
+    novo.addEventListener(
+      'playing',
+      () => {
+        retry.hidden = true;
+        novo.style.opacity = '1';
+        const antigo = video;
+        video = novo;
+        if (antigo) setTimeout(() => antigo.remove(), 900);
+      },
+      { once: true },
+    );
+    novo.addEventListener('error', () => {
+      novo.remove();
+      console.warn('O vídeo de fundo não carregou. Mantendo o fundo atual.');
     });
-    video.addEventListener('error', () => {
-      video.hidden = true;
-      retry.hidden = true;
-      console.warn('O vídeo de fundo não carregou. Mantendo o fundo com imagem.');
-    });
-    document.body.prepend(video);
-    document.body.append(retry);
-    video.play().catch(() => {
-      if (!video.error) retry.hidden = false;
+    if (video && video.isConnected) video.after(novo);
+    else document.body.prepend(novo);
+    retry.onclick = () => novo.play().catch(() => (retry.hidden = false));
+    novo.play().catch(() => {
+      if (!novo.error) retry.hidden = false;
     });
   }
+
+  async function sincronizarFundo() {
+    try {
+      const resposta = await fetch('/fundo');
+      if (!resposta.ok) return;
+      const estado = await resposta.json();
+      const opcao = estado.opcoes.find((o) => o.id === estado.atual);
+      if (!opcao || opcao.video === fundoAtual) return;
+      fundoAtual = opcao.video;
+      document.body.style.backgroundImage = `url('${opcao.imagem}')`;
+      if (!somenteImagem) trocarVideo(opcao);
+    } catch (erro) {
+      console.warn('Sem conexão para consultar o fundo. Mantendo o atual.');
+    }
+  }
+  sincronizarFundo();
+  setInterval(sincronizarFundo, 2000);
   const STEP_MS = 10000;
   const FADE_MS = 800;
   const MAX_CARDS = 2;
