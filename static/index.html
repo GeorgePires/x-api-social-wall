@@ -7,8 +7,10 @@
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/media.css" />
     <link rel="stylesheet" href="/static/lakraya.css" />
+    <link rel="stylesheet" href="/static/fundos.css" />
     <script src="/static/media.js" defer></script>
     <script src="/static/painel.js" defer></script>
+    <script src="/static/fundos.js" defer></script>
   </head>
   <body>
     <main class="shell">
@@ -43,6 +45,13 @@
           ><small>Alteração válida nesta execução.</small>
         </div>
         <button id="collect" class="primary">Consultar X agora</button>
+      </section>
+      <section class="fundos" aria-labelledby="fundos-titulo">
+        <div class="fundos-head">
+          <h2 id="fundos-titulo">Fundo do telão personalizado</h2>
+          <span id="fundo-status" role="status">Carregando fundos…</span>
+        </div>
+        <div id="fundos" class="fundos-grid" role="group" aria-labelledby="fundos-titulo"></div>
       </section>
       <div class="statusline">
         <span id="status" role="status">Carregando estado da coleta…</span

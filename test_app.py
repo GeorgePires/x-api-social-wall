@@ -182,6 +182,30 @@ class AppTests(unittest.TestCase):
             self.assertFalse(client.post('/aprovar/demo-1').json()['ok'])
             self.assertEqual(len(client.get('/aprovados').json()), 1)
 
+    def test_background_can_be_switched_and_rejects_unknown(self):
+        service.fundo_atual = service.FUNDOS[0][0]
+        with patch.dict(os.environ, {'APP_MODE': 'demo'}), TestClient(service.app) as client:
+            estado = client.get('/fundo').json()
+            self.assertEqual(estado['atual'], 'todas-com-djs')
+            self.assertEqual(len(estado['opcoes']), len(service.FUNDOS))
+            for opcao in estado['opcoes']:
+                for chave in ('video', 'imagem'):
+                    arquivo = service.static_dir / opcao[chave].split('?')[0].removeprefix(
+                        '/static/'
+                    )
+                    self.assertTrue(arquivo.exists(), arquivo)
+            self.assertTrue(
+                estado['opcoes'][3]['video'].startswith('/static/fundos/coisas-quentes.mp4?v=')
+            )
+            self.assertEqual(
+                client.post('/fundo', json={'id': 'coisas-quentes'}).json()['atual'],
+                'coisas-quentes',
+            )
+            self.assertEqual(client.get('/fundo').json()['atual'], 'coisas-quentes')
+            self.assertEqual(client.post('/fundo', json={'id': 'nao-existe'}).status_code, 404)
+            self.assertEqual(client.get('/fundo').json()['atual'], 'coisas-quentes')
+        service.fundo_atual = service.FUNDOS[0][0]
+
     def test_media_are_linked_by_key_in_attachment_order(self):
         def handler(request):
             self.assertIn('attachments.media_keys', request.url.params['expansions'])

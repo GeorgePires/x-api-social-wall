@@ -18,7 +18,7 @@ Cards usam fundo escuro para leitura sobre as letras brancas da imagem. Anexos c
 ## Arquivos
 
 - Alterado: `static/telao.html` (carregamento do script condicional).
-- Adicionados: `static/experimental.js`, `static/experimental.css`, `static/experimental-background.png`.
+- Adicionados: `static/experimental.js`, `static/experimental.css` e os fundos em `static/fundos/`.
 - Documentação: `TESTE-VISUAL.md`.
 - Snapshot anterior: `backups/antes-teste-visual-20261010/`.
 
