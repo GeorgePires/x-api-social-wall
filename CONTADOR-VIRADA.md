@@ -18,11 +18,11 @@ Contagem regressiva do Réveillon Multicultural Lakrayas Stouradas, com a arte d
 
 ## Hora
 
-O app busca a hora oficial no NTP.br e não usa o relógio do computador, que pode estar
+O app busca o horário de Brasília no NTP.br e não usa o relógio do computador, que pode estar
 errado. Sem internet no início, ele usa o relógio do computador e o painel avisa. Depois
 de aberto, o contador segue sozinho mesmo se a rede ou o app caírem.
 
-A virada é à meia-noite de Teresina (`2027-01-01T00:00:00-03:00`). Para mudar, defina
+A virada é à meia-noite do horário de Brasília, o mesmo de Teresina (`2027-01-01T00:00:00-03:00`). Para mudar, defina
 `VIRADA_ALVO` no `.env`, com o fuso, e reinicie o app.
 
 Imagens em `static/virada/`; código em `contador.py` e `static/contador*`.
