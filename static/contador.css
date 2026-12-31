@@ -86,7 +86,6 @@ main {
 
 .lacraia,
 .garra,
-.raios,
 canvas {
   position: absolute;
   pointer-events: none;
@@ -119,11 +118,6 @@ canvas {
   left: -5vw;
   height: 66vh;
   rotate: 180deg;
-}
-.raios {
-  inset: -60vmax;
-  opacity: 0;
-  background: repeating-conic-gradient(#ffd000 0 7.5deg, transparent 7.5deg 15deg);
 }
 
 /* Último minuto: só os segundos, grandes. */
@@ -176,9 +170,8 @@ canvas {
   left: -34vw;
   top: 34vh;
 }
-[data-fase='virada'] .raios {
-  opacity: 1;
-  animation: girar 60s linear infinite;
+[data-fase='virada'] :is(.logo, .feliz, .relogio) {
+  filter: drop-shadow(0 0 1vh #fff);
 }
 
 canvas {
@@ -261,8 +254,27 @@ canvas {
     opacity: 0;
   }
 }
-@keyframes girar {
-  to {
-    transform: rotate(1turn);
+/* Meia-noite: a tela inteira alterna entre normal e negativo. Não passar de 3 flashes por segundo
+   (ciclo menor que 0,334 s): acima disso há risco para quem tem epilepsia. */
+.negativo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+[data-fase='virada'] .negativo {
+  display: block;
+  animation: negativar 0.334s step-end infinite;
+}
+
+@keyframes negativar {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
   }
 }

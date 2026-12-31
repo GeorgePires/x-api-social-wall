@@ -14,7 +14,8 @@ Contagem regressiva do Réveillon Multicultural Lakrayas Stouradas, com a arte d
 1. Até faltar 1 minuto: logo, horas, minutos e segundos.
 2. Último minuto: só os segundos, grandes.
 3. Últimos 10 segundos: o número toma a tela e o fundo muda de cor a cada segundo.
-4. Meia-noite: “Feliz ano novo 2027” com confete, até alguém tirar do telão.
+4. Meia-noite: “Feliz ano novo 2027” com confete e a tela piscando em
+   negativo (3 vezes por segundo), até alguém tirar do telão.
 
 ## Hora
 
