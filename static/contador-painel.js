@@ -17,7 +17,8 @@
     botao.classList.toggle('primary', !ativo);
     botao.disabled = false;
     aviso.textContent = estado.hora_oficial
-      ? 'Sincronizado com a hora oficial.'
+      ? 'Sincronizado com o horário de Brasília: ' +
+        new Date(estado.agora).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })
       : 'Sem acesso à hora oficial: usando o relógio deste computador. Confira se ele está certo.';
   }
 
