@@ -39,11 +39,6 @@ main {
 [data-fase='carregando'] main {
   visibility: hidden;
 }
-.chamada {
-  font-size: min(5.4vh, 6vw);
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
 .legenda {
   font-size: min(6vh, 6vw);
   letter-spacing: 0.02em;
@@ -121,9 +116,6 @@ canvas {
 }
 
 /* Último minuto: só os segundos, grandes. */
-[data-fase='minuto'] .chamada {
-  display: none;
-}
 [data-fase='minuto'] .logo {
   height: min(22vh, 22vw);
 }
@@ -132,7 +124,7 @@ canvas {
 }
 
 /* Dez segundos finais: o número toma a tela e o fundo troca de cor a cada segundo. */
-[data-fase='dez'] :is(.chamada, .logo, .legenda) {
+[data-fase='dez'] :is(.logo, .legenda) {
   display: none;
 }
 [data-fase='dez'] .relogio {
@@ -148,7 +140,7 @@ canvas {
 }
 
 /* Virada. */
-[data-fase='virada'] :is(.chamada, .legenda, .garra, .lacraia-fundo) {
+[data-fase='virada'] :is(.legenda, .garra, .lacraia-fundo) {
   display: none;
 }
 [data-fase='virada'] main {
