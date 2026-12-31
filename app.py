@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import contador
 import sorteio
 
 load_dotenv(Path(__file__).with_name('.env'))
@@ -220,6 +221,7 @@ app = FastAPI(title='X API - Moderacao para telao', lifespan=lifespan)
 static_dir = Path(__file__).with_name('static')
 app.mount('/static', StaticFiles(directory=static_dir), name='static')
 app.include_router(sorteio.router)
+app.include_router(contador.router)
 ROTAS_PUBLICAS = {'/health', '/sorteio/callback'}
 
 

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lakrayas Stouradas · Contador da virada</title>
+    <link rel="stylesheet" href="/static/contador.css" />
+    <script src="/static/contador.js" defer></script>
+  </head>
+  <body data-fase="carregando">
+    <div class="raios" aria-hidden="true"></div>
+    <img class="lacraia lacraia-fundo" src="/static/virada/lacraia.webp" alt="" />
+    <img class="lacraia lacraia-frente" src="/static/virada/lacraia.webp" alt="" />
+    <img class="garra garra-direita" src="/static/virada/garra.webp" alt="" />
+    <img class="garra garra-esquerda" src="/static/virada/garra.webp" alt="" />
+    <main>
+      <p class="chamada">Réveillon Multicultural</p>
+      <img
+        class="logo"
+        src="/static/virada/logo-lakrayas-stouradas.webp"
+        alt="Lakrayas Stouradas"
+      />
+      <img class="feliz" src="/static/virada/feliz-ano-novo.webp" alt="Feliz ano novo" />
+      <div id="relogio" class="relogio" role="timer"></div>
+      <p class="legenda">Para a virada</p>
+    </main>
+    <canvas id="confete" aria-hidden="true"></canvas>
+    <p id="ensaio" class="ensaio" hidden>Ensaio</p>
+    <button id="tela-cheia" type="button">Tela cheia ⤢</button>
+  </body>
+</html>
