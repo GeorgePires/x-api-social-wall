@@ -13,6 +13,15 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
+.contador-acoes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.contador-acoes small {
+  color: var(--muted);
+}
 .fundos-head h2 {
   margin: 0;
   font-size: 18px;

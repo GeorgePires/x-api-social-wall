@@ -1,0 +1,268 @@
+:root {
+  --amarelo: #fff600;
+  --magenta: #ff1fa2;
+  --azul: #0b6dff;
+  --preto: #0a0a0a;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body {
+  position: relative;
+  background: var(--amarelo);
+  color: var(--preto);
+  font-family: Impact, 'Arial Narrow', 'Arial Black', sans-serif;
+  text-transform: uppercase;
+}
+body.parado {
+  cursor: none;
+}
+p {
+  margin: 0;
+}
+main {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4vh;
+}
+[data-fase='carregando'] main {
+  visibility: hidden;
+}
+.chamada {
+  font-size: min(5.4vh, 6vw);
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+.legenda {
+  font-size: min(6vh, 6vw);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.logo {
+  display: block;
+  height: min(33vh, 30vw);
+  animation: flutuar 7s ease-in-out infinite;
+}
+.feliz {
+  display: none;
+}
+
+.relogio {
+  --h: min(38vh, 19.5vw);
+  display: flex;
+  justify-content: center;
+  height: var(--h);
+}
+.relogio[data-glifos='5'] {
+  --h: min(44vh, 31vw);
+}
+.glifo {
+  position: relative;
+  height: 100%;
+  margin-inline: calc(var(--h) * -0.112);
+}
+.glifo img {
+  display: block;
+  height: 100%;
+}
+.glifo img + img {
+  position: absolute;
+  inset: 0;
+}
+.glifo img:not(.no-ar) {
+  opacity: 0;
+}
+
+.lacraia,
+.garra,
+.raios,
+canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.lacraia-frente {
+  left: -22vw;
+  top: -13vh;
+  height: 74vh;
+  transform-origin: 20% 20%;
+  animation: rastejar 9s ease-in-out infinite;
+}
+.lacraia-fundo {
+  right: -20vw;
+  bottom: -36vh;
+  height: 92vh;
+  filter: blur(0.7vh);
+  animation: rastejar-fundo 13s ease-in-out infinite;
+}
+.garra {
+  height: 74vh;
+}
+.garra-direita {
+  top: -2vh;
+  right: -1.6vw;
+  transform-origin: 100% 0;
+  animation: garra 8s ease-in-out infinite;
+}
+.garra-esquerda {
+  bottom: -26vh;
+  left: -5vw;
+  height: 66vh;
+  rotate: 180deg;
+}
+.raios {
+  inset: -60vmax;
+  opacity: 0;
+  background: repeating-conic-gradient(#ffd000 0 7.5deg, transparent 7.5deg 15deg);
+}
+
+/* Último minuto: só os segundos, grandes. */
+[data-fase='minuto'] .chamada {
+  display: none;
+}
+[data-fase='minuto'] .logo {
+  height: min(22vh, 22vw);
+}
+[data-fase='minuto'] .relogio {
+  --h: min(58vh, 62vw);
+}
+
+/* Dez segundos finais: o número toma a tela e o fundo troca de cor a cada segundo. */
+[data-fase='dez'] :is(.chamada, .logo, .legenda) {
+  display: none;
+}
+[data-fase='dez'] .relogio {
+  --h: min(90vh, 86vw);
+  animation: soco 1s cubic-bezier(0.15, 0.9, 0.25, 1);
+  filter: drop-shadow(0 0 1.2vh #fff) drop-shadow(0 2vh 2.5vh rgb(0 0 0 / 0.35));
+}
+[data-fase='dez'][data-cor='1'] {
+  background: var(--magenta);
+}
+[data-fase='dez'][data-cor='2'] {
+  background: var(--azul);
+}
+
+/* Virada. */
+[data-fase='virada'] :is(.chamada, .legenda, .garra, .lacraia-fundo) {
+  display: none;
+}
+[data-fase='virada'] main {
+  gap: 1vh;
+}
+[data-fase='virada'] .logo {
+  height: min(27vh, 28vw);
+}
+[data-fase='virada'] .feliz {
+  display: block;
+  height: min(20vh, 14.5vw);
+  animation: surgir 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+[data-fase='virada'] .relogio {
+  --h: min(42vh, 36vw);
+  animation: surgir 0.8s 0.12s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+[data-fase='virada'] .lacraia-frente {
+  left: -34vw;
+  top: 34vh;
+}
+[data-fase='virada'] .raios {
+  opacity: 1;
+  animation: girar 60s linear infinite;
+}
+
+canvas {
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+.ensaio {
+  position: absolute;
+  z-index: 4;
+  left: 2vh;
+  bottom: 2vh;
+  padding: 0.5em 0.9em;
+  background: var(--preto);
+  color: var(--amarelo);
+  font-size: 18px;
+}
+#tela-cheia {
+  position: absolute;
+  z-index: 4;
+  right: 2vh;
+  bottom: 2vh;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--preto);
+  color: var(--amarelo);
+  font:
+    16px 'Segoe UI',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+#tela-cheia:focus-visible {
+  outline: 3px solid var(--magenta);
+  outline-offset: 3px;
+}
+.parado #tela-cheia:not(:focus-visible) {
+  opacity: 0;
+}
+
+@keyframes flutuar {
+  50% {
+    transform: translateY(-1vh) scale(1.015);
+  }
+}
+@keyframes rastejar {
+  50% {
+    transform: translate(2vw, 2.5vh) rotate(4deg);
+  }
+}
+@keyframes rastejar-fundo {
+  50% {
+    transform: translate(-3vw, -3vh) rotate(-5deg);
+  }
+}
+@keyframes garra {
+  50% {
+    transform: rotate(2.5deg) scale(1.03);
+  }
+}
+@keyframes soco {
+  0% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.94);
+  }
+}
+@keyframes surgir {
+  0% {
+    transform: scale(0.2) rotate(-6deg);
+    opacity: 0;
+  }
+}
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}

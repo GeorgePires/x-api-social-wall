@@ -11,6 +11,7 @@
     <script src="/static/media.js" defer></script>
     <script src="/static/painel.js" defer></script>
     <script src="/static/fundos.js" defer></script>
+    <script src="/static/contador-painel.js" defer></script>
   </head>
   <body>
     <main class="shell">
@@ -45,6 +46,24 @@
           ><small>Alteração válida nesta execução.</small>
         </div>
         <button id="collect" class="primary">Consultar X agora</button>
+      </section>
+      <section class="fundos" aria-labelledby="contador-titulo">
+        <div class="fundos-head">
+          <h2 id="contador-titulo">Contador da virada</h2>
+          <span id="contador-status" role="status">Carregando contador…</span>
+        </div>
+        <div class="contador-acoes">
+          <button id="contador-botao" class="primary" type="button" disabled>
+            Mostrar no telão
+          </button>
+          <a class="button" href="/contador" target="_blank" rel="noopener"
+            >Abrir só o contador ↗</a
+          >
+          <a class="button" href="/contador?ensaio=70" target="_blank" rel="noopener"
+            >Ensaiar a virada ↗</a
+          >
+          <small id="contador-aviso"></small>
+        </div>
       </section>
       <section class="fundos" aria-labelledby="fundos-titulo">
         <div class="fundos-head">
